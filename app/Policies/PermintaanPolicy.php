@@ -37,13 +37,13 @@ class PermintaanPolicy
 
     public function verify(User $user, Permintaan $permintaan): bool
     {
-        return $user->hasRole(User::ROLE_MANAJER)
+        return $user->hasRole(User::ROLE_ADMIN, User::ROLE_MANAJER)
             && $permintaan->status === Permintaan::STATUS_DIAJUKAN;
     }
 
     public function decide(User $user, Permintaan $permintaan): bool
     {
-        return $user->hasRole(User::ROLE_MANAJER)
+        return $user->hasRole(User::ROLE_ADMIN, User::ROLE_MANAJER)
             && $permintaan->status === Permintaan::STATUS_DIVERIFIKASI;
     }
 

@@ -256,4 +256,28 @@ class InventoriWorkflowTest extends TestCase
         $this->assertSame(Permintaan::STATUS_DIKEMBALIKAN, $permintaan->fresh()->status);
         $this->assertSame(10, $barang->fresh()->stok);
     }
+
+    public function test_admin_has_full_workflow_access(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $staff = User::factory()->create(['role' => User::ROLE_STAFF]);
+        $barang = $this->seedMasterBarang(8);
+
+        $this->actingAs($staff)->post(route('permintaans.store'), [
+            'tanggal_permintaan' => now()->toDateString(),
+            'keperluan' => 'Tes akses penuh admin',
+            'items' => [
+                ['barang_id' => $barang->id, 'jumlah' => 2],
+            ],
+        ])->assertRedirect();
+
+        $permintaan = Permintaan::firstOrFail();
+
+        $this->actingAs($admin)->patch(route('permintaans.status', $permintaan), ['aksi' => 'verifikasi'])->assertRedirect();
+        $this->actingAs($admin)->patch(route('permintaans.status', $permintaan), ['aksi' => 'setujui'])->assertRedirect();
+        $this->actingAs($admin)->patch(route('permintaans.status', $permintaan), ['aksi' => 'selesai'])->assertRedirect();
+
+        $this->assertSame(Permintaan::STATUS_SELESAI, $permintaan->fresh()->status);
+        $this->assertSame(6, $barang->fresh()->stok);
+    }
 }

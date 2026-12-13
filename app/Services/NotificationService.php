@@ -20,9 +20,10 @@ class NotificationService
             ]);
         } elseif ($user->hasRole(User::ROLE_ADMIN)) {
             $query->whereIn('status', [
+                Permintaan::STATUS_DIAJUKAN,
+                Permintaan::STATUS_DIVERIFIKASI,
                 Permintaan::STATUS_DISETUJUI,
                 Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN,
-                Permintaan::STATUS_DIAJUKAN,
             ]);
         } else {
             $query->where('user_id', $user->id)
@@ -65,9 +66,10 @@ class NotificationService
 
         if ($user->hasRole(User::ROLE_ADMIN)) {
             return match ($item->status) {
+                Permintaan::STATUS_DIAJUKAN => 'Pengajuan baru — perlu verifikasi',
+                Permintaan::STATUS_DIVERIFIKASI => 'Terverifikasi — perlu persetujuan',
                 Permintaan::STATUS_DISETUJUI => 'Siap diserahkan ke pemohon',
                 Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN => 'Perlu konfirmasi pengembalian barang',
-                Permintaan::STATUS_DIAJUKAN => 'Pengajuan baru (menunggu Manajer)',
                 default => $item->keperluan,
             };
         }

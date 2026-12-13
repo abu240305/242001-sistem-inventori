@@ -60,7 +60,7 @@
                 <h2 class="text-sm font-extrabold uppercase tracking-wider">Fokus Operasional — {{ strtoupper($user->role) }}</h2>
                 @if ($user->hasRole('admin'))
                     <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
-                        Kelola master data ({{ $stats['total_kategori'] }} kategori, {{ $stats['total_supplier'] }} supplier, {{ $stats['total_barang'] }} barang), selesaikan penyerahan barang berstatus disetujui, dan unduh rekap PDF.
+                        Akses penuh: kelola master data ({{ $stats['total_kategori'] }} kategori, {{ $stats['total_supplier'] }} supplier, {{ $stats['total_barang'] }} barang), verifikasi &amp; setujui permintaan, selesaikan penyerahan &amp; pengembalian barang, kelola Trash, dan unduh laporan PDF.
                     </p>
                 @elseif ($user->hasRole('manajer'))
                     <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
