@@ -17,13 +17,13 @@
 
         <div>
             <x-input-label for="password" :value="__('Password')" />
-            <x-text-input id="password" class="block w-full" type="password" name="password" required autocomplete="current-password" />
+            <x-password-input id="password" class="block w-full" name="password" required autocomplete="current-password" />
             <x-input-error :messages="$errors->get('password')" class="mt-2" />
         </div>
 
         <div class="flex items-center justify-between">
             <label for="remember_me" class="inline-flex items-center gap-2 cursor-pointer">
-                <input id="remember_me" type="checkbox" class="border-2 border-[#111111] dark:border-[#E6E2D8] rounded-none text-[#111111] focus:ring-0" name="remember">
+                <input id="remember_me" type="checkbox" class="border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#11141B] rounded-none text-[#FACC15] checked:bg-[#FACC15] checked:border-[#111111] dark:checked:border-[#E6E2D8] focus:ring-0" name="remember">
                 <span class="text-xs font-bold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">{{ __('Remember me') }}</span>
             </label>
 
