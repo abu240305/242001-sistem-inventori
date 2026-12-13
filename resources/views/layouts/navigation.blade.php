@@ -18,6 +18,9 @@
                     <x-nav-link :href="route('barangs.index')" :active="request()->routeIs('barangs.*')">
                         Barang
                     </x-nav-link>
+                    <x-nav-link :href="route('permintaans.index')" :active="request()->routeIs('permintaans.*')">
+                        Permintaan
+                    </x-nav-link>
                     @can('kelola-master')
                         <x-nav-link :href="route('kategoris.index')" :active="request()->routeIs('kategoris.*')">
                             Kategori
@@ -88,6 +91,9 @@
             </x-responsive-nav-link>
             <x-responsive-nav-link :href="route('barangs.index')" :active="request()->routeIs('barangs.*')">
                 Barang
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('permintaans.index')" :active="request()->routeIs('permintaans.*')">
+                Permintaan
             </x-responsive-nav-link>
             @can('kelola-master')
                 <x-responsive-nav-link :href="route('kategoris.index')" :active="request()->routeIs('kategoris.*')">

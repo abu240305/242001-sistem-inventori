@@ -3,6 +3,7 @@
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\PermintaanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SupplierController;
 use Illuminate\Support\Facades\Route;
@@ -26,9 +27,14 @@ Route::middleware('auth')->group(function () {
         Route::resource('kategoris', KategoriController::class)->except('show');
         Route::resource('suppliers', SupplierController::class)->except('show');
         Route::resource('barangs', BarangController::class)->except(['index', 'show']);
+        Route::patch('/permintaans/{id}/restore', [PermintaanController::class, 'restore'])->name('permintaans.restore');
     });
 
     Route::resource('barangs', BarangController::class)->only(['index', 'show']);
+
+    Route::resource('permintaans', PermintaanController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
+    Route::patch('/permintaans/{permintaan}/status', [PermintaanController::class, 'updateStatus'])->name('permintaans.status');
+    Route::get('/permintaans/{permintaan}/berkas', [PermintaanController::class, 'downloadBerkas'])->name('permintaans.berkas');
 });
 
 require __DIR__.'/auth.php';

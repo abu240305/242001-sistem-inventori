@@ -74,7 +74,9 @@
                             <tbody class="divide-y">
                                 @forelse ($recentPermintaans as $permintaan)
                                     <tr>
-                                        <td class="py-2 pr-3 font-medium text-gray-900">{{ $permintaan->kode_permintaan }}</td>
+                                        <td class="py-2 pr-3 font-medium text-indigo-600">
+                                            <a href="{{ route('permintaans.show', $permintaan) }}" class="hover:underline">{{ $permintaan->kode_permintaan }}</a>
+                                        </td>
                                         <td class="py-2 pr-3 text-gray-600">{{ $permintaan->user->name }}</td>
                                         <td class="py-2 pr-3 text-gray-600">{{ $permintaan->barangs->count() }} barang</td>
                                         <td class="py-2">
