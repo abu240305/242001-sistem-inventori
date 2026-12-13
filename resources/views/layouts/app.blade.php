@@ -50,7 +50,8 @@
                         @endisset
                     </div>
 
-                    <div class="shrink-0">
+                    <div class="shrink-0 flex items-center gap-2.5">
+                        <x-notification-bell :notifications="$headerNotifications ?? collect()" />
                         <x-theme-toggle />
                     </div>
                 </header>
@@ -62,5 +63,7 @@
                 </main>
             </div>
         </div>
+
+        <x-confirm-modal />
     </body>
 </html>

@@ -34,7 +34,12 @@ class PermintaanController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('permintaans.index', compact('permintaans'));
+        $barangs = Barang::with('kategori')
+            ->where('stok', '>', 0)
+            ->orderBy('nama')
+            ->get();
+
+        return view('permintaans.index', compact('permintaans', 'barangs'));
     }
 
     public function trash(Request $request): View

@@ -30,8 +30,9 @@ class BarangController extends Controller
             ->withQueryString();
 
         $kategoris = Kategori::orderBy('nama')->get();
+        $suppliers = Supplier::orderBy('nama')->get();
 
-        return view('barangs.index', compact('barangs', 'kategoris'));
+        return view('barangs.index', compact('barangs', 'kategoris', 'suppliers'));
     }
 
     public function create(): View

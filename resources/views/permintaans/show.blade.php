@@ -8,7 +8,17 @@
         </div>
     </x-slot>
 
-    <div class="max-w-4xl space-y-6">
+    @php
+        $reopenStatusModal = $errors->any() ? old('_modal') : null;
+    @endphp
+
+    <div class="max-w-4xl space-y-6"
+         x-data
+         x-init="
+            @if ($reopenStatusModal)
+                $nextTick(() => $dispatch('open-modal', @js($reopenStatusModal)));
+            @endif
+         ">
         {{-- Informasi Utama --}}
         <div class="nb-card p-6 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[#111111] dark:border-[#E6E2D8] pb-4">
@@ -100,7 +110,7 @@
             </div>
         </div>
 
-        {{-- Panel Aksi Workflow Berdasarkan Policy --}}
+        {{-- Panel Aksi Persetujuan (Pop-up Modal Konfirmasi) --}}
         @if ($errors->any())
             <div class="nb-card-sm bg-[#FECACA] dark:bg-[#7F1D1D] text-[#111111] dark:text-[#FEE2E2] p-4 text-sm font-bold">
                 @foreach ($errors->all() as $error)
@@ -109,58 +119,133 @@
             </div>
         @endif
 
-        @can('verify', $permintaan)
-            <div class="nb-card p-6">
-                <h2 class="text-sm font-extrabold uppercase tracking-wider mb-3">Tahap 1: Verifikasi Manajer</h2>
-                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-3">
-                    @csrf
-                    @method('PATCH')
-                    <input type="hidden" name="aksi" value="verifikasi">
-                    <div>
-                        <x-input-label for="catatan_verifikasi" value="Catatan Verifikasi (Opsional)" />
-                        <textarea id="catatan_verifikasi" name="catatan_verifikasi" rows="2" class="nb-input mt-1 block w-full"></textarea>
-                    </div>
-                    <x-primary-button>Verifikasi Pengajuan</x-primary-button>
-                </form>
-            </div>
-        @endcan
+        @canany(['verify', 'decide', 'complete'], $permintaan)
+            <div class="nb-card p-6 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider">Tindakan Workflow Persetujuan</h2>
+                    <p class="text-xs text-[#4B4B45] dark:text-[#A3A8B8] mt-1">Klik tombol aksi untuk membuka konfirmasi pop-up.</p>
+                </div>
 
-        @can('decide', $permintaan)
-            <div class="nb-card p-6">
-                <h2 class="text-sm font-extrabold uppercase tracking-wider mb-3">Tahap 2: Keputusan Persetujuan Manajer</h2>
-                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-3">
-                    @csrf
-                    @method('PATCH')
-                    <div>
-                        <x-input-label for="catatan_verifikasi" value="Catatan Persetujuan / Alasan Penolakan" />
-                        <textarea id="catatan_verifikasi" name="catatan_verifikasi" rows="2" class="nb-input mt-1 block w-full">{{ old('catatan_verifikasi', $permintaan->catatan_verifikasi) }}</textarea>
-                        <x-input-error class="mt-1" :messages="$errors->get('catatan_verifikasi')" />
-                    </div>
-                    <div class="flex flex-wrap gap-3">
-                        <button type="submit" name="aksi" value="setujui" class="nb-btn bg-[#2563EB] text-white hover:bg-[#1D4ED8]">
+                <div class="flex flex-wrap gap-3">
+                    @can('verify', $permintaan)
+                        <button type="button" @click="$dispatch('open-modal', 'modal-verifikasi')" class="nb-btn bg-[#FACC15] text-[#111111]">
+                            Verifikasi Pengajuan
+                        </button>
+                    @endcan
+
+                    @can('decide', $permintaan)
+                        <button type="button" @click="$dispatch('open-modal', 'modal-setujui')" class="nb-btn bg-[#2563EB] text-white hover:bg-[#1D4ED8]">
                             Setujui Permintaan
                         </button>
-                        <button type="submit" name="aksi" value="tolak" class="nb-btn bg-[#DC2626] text-white hover:bg-[#EF4444]">
+                        <button type="button" @click="$dispatch('open-modal', 'modal-tolak')" class="nb-btn bg-[#DC2626] text-white hover:bg-[#EF4444]">
                             Tolak Permintaan
                         </button>
-                    </div>
-                </form>
-            </div>
-        @endcan
+                    @endcan
 
-        @can('complete', $permintaan)
-            <div class="nb-card p-6">
-                <h2 class="text-sm font-extrabold uppercase tracking-wider mb-2">Tahap 3: Penyerahan Barang (Admin Gudang)</h2>
-                <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8] mb-4">Menyelesaikan permintaan akan otomatis mengurangi stok barang terkait secara atomik.</p>
-                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}">
+                    @can('complete', $permintaan)
+                        <button type="button" @click="$dispatch('open-modal', 'modal-selesai')" class="nb-btn bg-[#22C55E] text-[#111111] hover:bg-[#4ADE80]">
+                            Serahkan Barang &amp; Selesaikan
+                        </button>
+                    @endcan
+                </div>
+            </div>
+        @endcanany
+
+        {{-- Modal Konfirmasi Verifikasi --}}
+        @can('verify', $permintaan)
+            <x-form-modal name="modal-verifikasi" title="Konfirmasi Verifikasi Pengajuan">
+                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-4">
                     @csrf
                     @method('PATCH')
-                    <input type="hidden" name="aksi" value="selesai">
-                    <button type="submit" class="nb-btn bg-[#22C55E] text-[#111111] hover:bg-[#4ADE80]">
-                        Serahkan Barang &amp; Selesaikan
-                    </button>
+                    <input type="hidden" name="_modal" value="modal-verifikasi">
+                    <input type="hidden" name="aksi" value="verifikasi">
+
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Anda akan memverifikasi pengajuan <strong>{{ $permintaan->kode_permintaan }}</strong> dari <strong>{{ $permintaan->user->name }}</strong>.
+                    </p>
+
+                    <div>
+                        <x-input-label for="verif_catatan" value="Catatan Verifikasi (Opsional)" />
+                        <textarea id="verif_catatan" name="catatan_verifikasi" rows="3" class="nb-input mt-1 block w-full">{{ old('catatan_verifikasi') }}</textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <x-secondary-button x-on:click="$dispatch('close')">Batal</x-secondary-button>
+                        <x-primary-button>Ya, Verifikasi</x-primary-button>
+                    </div>
                 </form>
-            </div>
+            </x-form-modal>
+        @endcan
+
+        {{-- Modal Konfirmasi Setujui & Tolak --}}
+        @can('decide', $permintaan)
+            <x-form-modal name="modal-setujui" title="Konfirmasi Persetujuan">
+                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-4">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="_modal" value="modal-setujui">
+                    <input type="hidden" name="aksi" value="setujui">
+
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Setujui permintaan <strong>{{ $permintaan->kode_permintaan }}</strong> agar Admin Gudang dapat menyerahkan barang?
+                    </p>
+
+                    <div>
+                        <x-input-label for="approve_catatan" value="Catatan Persetujuan (Opsional)" />
+                        <textarea id="approve_catatan" name="catatan_verifikasi" rows="3" class="nb-input mt-1 block w-full">{{ old('catatan_verifikasi', $permintaan->catatan_verifikasi) }}</textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <x-secondary-button x-on:click="$dispatch('close')">Batal</x-secondary-button>
+                        <button type="submit" class="nb-btn bg-[#2563EB] text-white hover:bg-[#1D4ED8]">Ya, Setujui</button>
+                    </div>
+                </form>
+            </x-form-modal>
+
+            <x-form-modal name="modal-tolak" title="Konfirmasi Penolakan">
+                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-4">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="_modal" value="modal-tolak">
+                    <input type="hidden" name="aksi" value="tolak">
+
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Tolak permintaan <strong>{{ $permintaan->kode_permintaan }}</strong>? Alasan penolakan wajib diisi.
+                    </p>
+
+                    <div>
+                        <x-input-label for="reject_catatan" value="Alasan Penolakan (Wajib)" />
+                        <textarea id="reject_catatan" name="catatan_verifikasi" rows="3" class="nb-input mt-1 block w-full" required>{{ old('catatan_verifikasi') }}</textarea>
+                        <x-input-error class="mt-1" :messages="$errors->get('catatan_verifikasi')" />
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <x-secondary-button x-on:click="$dispatch('close')">Batal</x-secondary-button>
+                        <x-danger-button>Ya, Tolak Permintaan</x-danger-button>
+                    </div>
+                </form>
+            </x-form-modal>
+        @endcan
+
+        {{-- Modal Konfirmasi Serahkan Barang & Selesaikan --}}
+        @can('complete', $permintaan)
+            <x-form-modal name="modal-selesai" title="Konfirmasi Penyerahan Barang">
+                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-4">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="_modal" value="modal-selesai">
+                    <input type="hidden" name="aksi" value="selesai">
+
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Menyelesaikan <strong>{{ $permintaan->kode_permintaan }}</strong> akan langsung mengurangi stok barang terkait di gudang secara atomik. Lanjutkan?
+                    </p>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <x-secondary-button x-on:click="$dispatch('close')">Batal</x-secondary-button>
+                        <button type="submit" class="nb-btn bg-[#22C55E] text-[#111111] hover:bg-[#4ADE80]">Ya, Serahkan &amp; Selesaikan</button>
+                    </div>
+                </form>
+            </x-form-modal>
         @endcan
     </div>
 </x-app-layout>

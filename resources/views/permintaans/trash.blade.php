@@ -38,23 +38,33 @@
                                 <td class="py-3 px-4 font-mono text-xs whitespace-nowrap">{{ $permintaan->deleted_at?->format('d M Y H:i') }}</td>
                                 <td class="py-3 px-4 text-right space-x-3 whitespace-nowrap">
                                     @can('restore', $permintaan)
-                                        <form action="{{ route('permintaans.restore', $permintaan->id) }}" method="POST" class="inline">
-                                            @csrf
-                                            @method('PATCH')
-                                            <button type="submit" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
-                                                Pulihkan (Revert)
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                @click="$dispatch('open-confirm', {
+                                                    title: 'Pulihkan Permintaan',
+                                                    message: @js('Kembalikan permintaan ' . $permintaan->kode_permintaan . ' ke daftar aktif?'),
+                                                    action: @js(route('permintaans.restore', $permintaan->id)),
+                                                    method: 'PATCH',
+                                                    confirmText: 'Ya, Pulihkan',
+                                                    variant: 'primary'
+                                                })"
+                                                class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
+                                            Pulihkan (Revert)
+                                        </button>
                                     @endcan
 
                                     @can('forceDelete', $permintaan)
-                                        <form action="{{ route('permintaans.force-delete', $permintaan->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus PERMANEN permintaan ini? Data tidak bisa dikembalikan.')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#DC2626] dark:text-[#F87171]">
-                                                Hapus Permanen
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                @click="$dispatch('open-confirm', {
+                                                    title: 'Hapus Permanen',
+                                                    message: @js('Hapus PERMANEN permintaan ' . $permintaan->kode_permintaan . ' beserta lampirannya? Tindakan ini tidak dapat dibatalkan.'),
+                                                    action: @js(route('permintaans.force-delete', $permintaan->id)),
+                                                    method: 'DELETE',
+                                                    confirmText: 'Hapus Permanen',
+                                                    variant: 'danger'
+                                                })"
+                                                class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#DC2626] dark:text-[#F87171]">
+                                            Hapus Permanen
+                                        </button>
                                     @endcan
                                 </td>
                             </tr>
