@@ -24,12 +24,6 @@
                     @endforeach
                 </select>
             </div>
-            @can('kelola-master')
-                <label class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider pb-2.5 cursor-pointer">
-                    <input type="checkbox" name="trashed" value="1" @checked($showTrashed) class="border-2 border-[#111111] dark:border-[#E6E2D8] rounded-none text-[#111111] focus:ring-0">
-                    <span>Arsip Terhapus</span>
-                </label>
-            @endcan
             <div class="flex gap-2">
                 <x-primary-button>Terapkan</x-primary-button>
                 <a href="{{ route('permintaans.index') }}" class="nb-btn bg-white dark:bg-[#222733] text-[#111111] dark:text-[#F5F3EC]">Reset</a>
@@ -62,22 +56,14 @@
                                     <x-status-badge :status="$permintaan->status" />
                                 </td>
                                 <td class="py-3 px-4 text-right space-x-3 whitespace-nowrap">
-                                    @if ($showTrashed)
-                                        <form action="{{ route('permintaans.restore', $permintaan->id) }}" method="POST" class="inline">
+                                    <a href="{{ route('permintaans.show', $permintaan) }}" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">Detail</a>
+                                    @can('delete', $permintaan)
+                                        <form action="{{ route('permintaans.destroy', $permintaan) }}" method="POST" class="inline" onsubmit="return confirm('Pindahkan permintaan ini ke Trash?')">
                                             @csrf
-                                            @method('PATCH')
-                                            <button type="submit" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">Pulihkan</button>
+                                            @method('DELETE')
+                                            <button type="submit" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#DC2626] dark:text-[#F87171]">Hapus</button>
                                         </form>
-                                    @else
-                                        <a href="{{ route('permintaans.show', $permintaan) }}" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">Detail</a>
-                                        @can('delete', $permintaan)
-                                            <form action="{{ route('permintaans.destroy', $permintaan) }}" method="POST" class="inline" onsubmit="return confirm('Arsipkan permintaan ini?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#DC2626] dark:text-[#F87171]">Hapus</button>
-                                            </form>
-                                        @endcan
-                                    @endif
+                                    @endcan
                                 </td>
                             </tr>
                         @empty

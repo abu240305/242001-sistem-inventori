@@ -25,18 +25,29 @@ class PermintaanController extends Controller
         $this->authorize('viewAny', Permintaan::class);
 
         $user = $request->user();
-        $showTrashed = $user->hasRole(User::ROLE_ADMIN) && $request->boolean('trashed');
 
-        $query = Permintaan::with(['user', 'barangs', 'verifier', 'approver'])
-            ->when($showTrashed, fn ($q) => $q->onlyTrashed())
+        $permintaans = Permintaan::with(['user', 'barangs', 'verifier', 'approver'])
             ->when($user->hasRole(User::ROLE_STAFF), fn ($q) => $q->where('user_id', $user->id))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
             ->latest('tanggal_permintaan')
-            ->latest('id');
+            ->latest('id')
+            ->paginate(10)
+            ->withQueryString();
 
-        $permintaans = $query->paginate(10)->withQueryString();
+        return view('permintaans.index', compact('permintaans'));
+    }
 
-        return view('permintaans.index', compact('permintaans', 'showTrashed'));
+    public function trash(Request $request): View
+    {
+        $user = $request->user();
+
+        $permintaans = Permintaan::onlyTrashed()
+            ->with(['user', 'barangs'])
+            ->when($user->hasRole(User::ROLE_STAFF), fn ($q) => $q->where('user_id', $user->id))
+            ->latest('deleted_at')
+            ->paginate(10);
+
+        return view('permintaans.trash', compact('permintaans'));
     }
 
     public function create(): View
@@ -116,18 +127,31 @@ class PermintaanController extends Controller
 
         return redirect()
             ->route('permintaans.index')
-            ->with('success', 'Permintaan berhasil dihapus (soft delete).');
+            ->with('success', 'Permintaan dipindahkan ke Trash.');
     }
 
     public function restore(int $id): RedirectResponse
     {
         $permintaan = Permintaan::onlyTrashed()->findOrFail($id);
-        $this->authorize('kelola-master');
+        $this->authorize('restore', $permintaan);
 
-        $permintaan->restore();
+        $this->permintaanService->restorePermintaan($permintaan);
 
         return redirect()
-            ->route('permintaans.index')
-            ->with('success', "Permintaan {$permintaan->kode_permintaan} berhasil dipulihkan.");
+            ->route('permintaans.trash')
+            ->with('success', "Permintaan {$permintaan->kode_permintaan} berhasil dikembalikan (revert).");
+    }
+
+    public function forceDelete(int $id): RedirectResponse
+    {
+        $permintaan = Permintaan::onlyTrashed()->findOrFail($id);
+        $this->authorize('forceDelete', $permintaan);
+
+        $kode = $permintaan->kode_permintaan;
+        $this->permintaanService->forceDeletePermintaan($permintaan);
+
+        return redirect()
+            ->route('permintaans.trash')
+            ->with('success', "Permintaan {$kode} berhasil dihapus permanen.");
     }
 }

@@ -49,7 +49,7 @@
                         <span>Katalog Barang</span>
                     </x-sidebar-link>
 
-                    <x-sidebar-link :href="route('permintaans.index')" :active="request()->routeIs('permintaans.*')">
+                    <x-sidebar-link :href="route('permintaans.index')" :active="request()->routeIs('permintaans.index', 'permintaans.create', 'permintaans.show')">
                         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
                             <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
                             <rect x="9" y="3" width="6" height="4"/>
@@ -57,6 +57,16 @@
                         </svg>
                         <span>Permintaan Barang</span>
                     </x-sidebar-link>
+
+                    @if ($user->hasRole('admin', 'staff'))
+                        <x-sidebar-link :href="route('permintaans.trash')" :active="request()->routeIs('permintaans.trash')">
+                            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                                <path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>
+                                <path d="M10 11v5M14 11v5"/>
+                            </svg>
+                            <span>Trash (Arsip)</span>
+                        </x-sidebar-link>
+                    @endif
                 </div>
             </div>
 

@@ -120,26 +120,48 @@ class InventoriWorkflowTest extends TestCase
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
     }
 
-    public function test_soft_delete_and_admin_restore(): void
+    public function test_soft_delete_restore_and_permanent_delete_in_trash(): void
     {
+        Storage::fake('local');
+
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
-        $staff = User::factory()->create(['role' => User::ROLE_STAFF]);
+        $staff1 = User::factory()->create(['role' => User::ROLE_STAFF]);
+        $staff2 = User::factory()->create(['role' => User::ROLE_STAFF]);
         $barang = $this->seedMasterBarang(5);
 
-        $this->actingAs($staff)->post(route('permintaans.store'), [
+        $this->actingAs($staff1)->post(route('permintaans.store'), [
             'tanggal_permintaan' => now()->toDateString(),
-            'keperluan' => 'Tes arsip',
+            'keperluan' => 'Tes arsip dan hapus permanen',
+            'berkas_pendukung' => UploadedFile::fake()->create('lampiran.pdf', 100, 'application/pdf'),
             'items' => [
                 ['barang_id' => $barang->id, 'jumlah' => 1],
             ],
         ]);
 
         $permintaan = Permintaan::firstOrFail();
+        $berkasPath = $permintaan->berkas_pendukung;
+        Storage::disk('local')->assertExists($berkasPath);
 
-        $this->actingAs($staff)->delete(route('permintaans.destroy', $permintaan))->assertRedirect();
+        // Soft delete -> masuk ke Trash
+        $this->actingAs($staff1)->delete(route('permintaans.destroy', $permintaan))->assertRedirect();
         $this->assertSoftDeleted('permintaans', ['id' => $permintaan->id]);
 
-        $this->actingAs($admin)->patch(route('permintaans.restore', $permintaan->id))->assertRedirect();
+        // Staff 1 melihat di Trash, Staff 2 tidak bisa melihat/revert/hapus permanen milik Staff 1
+        $this->actingAs($staff1)->get(route('permintaans.trash'))->assertOk()->assertSee($permintaan->kode_permintaan);
+        $this->actingAs($staff2)->get(route('permintaans.trash'))->assertOk()->assertDontSee($permintaan->kode_permintaan);
+        $this->actingAs($staff2)->patch(route('permintaans.restore', $permintaan->id))->assertForbidden();
+        $this->actingAs($staff2)->delete(route('permintaans.force-delete', $permintaan->id))->assertForbidden();
+
+        // Admin atau pemilik dapat mengembalikan (revert)
+        $this->actingAs($admin)->patch(route('permintaans.restore', $permintaan->id))->assertRedirect(route('permintaans.trash'));
         $this->assertNotSoftDeleted('permintaans', ['id' => $permintaan->id]);
+
+        // Soft delete lagi lalu hapus permanen oleh pemilik -> data DB dan file lampiran hilang
+        $this->actingAs($staff1)->delete(route('permintaans.destroy', $permintaan))->assertRedirect();
+        $this->actingAs($staff1)->delete(route('permintaans.force-delete', $permintaan->id))->assertRedirect(route('permintaans.trash'));
+
+        $this->assertDatabaseMissing('permintaans', ['id' => $permintaan->id]);
+        $this->assertDatabaseMissing('detail_permintaans', ['permintaan_id' => $permintaan->id]);
+        Storage::disk('local')->assertMissing($berkasPath);
     }
 }

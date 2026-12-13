@@ -28,10 +28,15 @@ Route::middleware('auth')->group(function () {
         Route::resource('kategoris', KategoriController::class)->except('show');
         Route::resource('suppliers', SupplierController::class)->except('show');
         Route::resource('barangs', BarangController::class)->except(['index', 'show']);
-        Route::patch('/permintaans/{id}/restore', [PermintaanController::class, 'restore'])->name('permintaans.restore');
     });
 
     Route::resource('barangs', BarangController::class)->only(['index', 'show']);
+
+    Route::middleware('role:admin,staff')->group(function () {
+        Route::get('/permintaans-trash', [PermintaanController::class, 'trash'])->name('permintaans.trash');
+        Route::patch('/permintaans/{id}/restore', [PermintaanController::class, 'restore'])->name('permintaans.restore');
+        Route::delete('/permintaans/{id}/force-delete', [PermintaanController::class, 'forceDelete'])->name('permintaans.force-delete');
+    });
 
     Route::resource('permintaans', PermintaanController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
     Route::patch('/permintaans/{permintaan}/status', [PermintaanController::class, 'updateStatus'])->name('permintaans.status');

@@ -57,4 +57,22 @@ class PermintaanPolicy
         return $permintaan->user_id === $user->id
             && in_array($permintaan->status, [Permintaan::STATUS_DIAJUKAN, Permintaan::STATUS_DITOLAK], true);
     }
+
+    public function restore(User $user, Permintaan $permintaan): bool
+    {
+        if ($user->hasRole(User::ROLE_ADMIN)) {
+            return true;
+        }
+
+        return $user->hasRole(User::ROLE_STAFF) && $permintaan->user_id === $user->id;
+    }
+
+    public function forceDelete(User $user, Permintaan $permintaan): bool
+    {
+        if ($permintaan->status === Permintaan::STATUS_SELESAI) {
+            return false;
+        }
+
+        return $this->restore($user, $permintaan);
+    }
 }

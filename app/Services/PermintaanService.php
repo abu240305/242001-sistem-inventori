@@ -137,4 +137,23 @@ class PermintaanService
     {
         $permintaan->delete();
     }
+
+    public function restorePermintaan(Permintaan $permintaan): void
+    {
+        $permintaan->restore();
+    }
+
+    public function forceDeletePermintaan(Permintaan $permintaan): void
+    {
+        $berkasPath = $permintaan->berkas_pendukung;
+
+        DB::transaction(function () use ($permintaan): void {
+            $permintaan->barangs()->detach();
+            $permintaan->forceDelete();
+        });
+
+        if ($berkasPath) {
+            Storage::disk('local')->delete($berkasPath);
+        }
+    }
 }
