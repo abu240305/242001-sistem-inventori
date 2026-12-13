@@ -15,6 +15,17 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('barangs.index')" :active="request()->routeIs('barangs.*')">
+                        Barang
+                    </x-nav-link>
+                    @can('kelola-master')
+                        <x-nav-link :href="route('kategoris.index')" :active="request()->routeIs('kategoris.*')">
+                            Kategori
+                        </x-nav-link>
+                        <x-nav-link :href="route('suppliers.index')" :active="request()->routeIs('suppliers.*')">
+                            Supplier
+                        </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -75,6 +86,17 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('barangs.index')" :active="request()->routeIs('barangs.*')">
+                Barang
+            </x-responsive-nav-link>
+            @can('kelola-master')
+                <x-responsive-nav-link :href="route('kategoris.index')" :active="request()->routeIs('kategoris.*')">
+                    Kategori
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('suppliers.index')" :active="request()->routeIs('suppliers.*')">
+                    Supplier
+                </x-responsive-nav-link>
+            @endcan
         </div>
 
         <!-- Responsive Settings Options -->
