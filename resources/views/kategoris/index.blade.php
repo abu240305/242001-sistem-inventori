@@ -12,14 +12,15 @@
     </x-slot>
 
     @php
-        $reopenCreate = $errors->any() && old('_modal') === 'tambah-kategori';
-        $reopenEdit = $errors->any() && old('_modal') === 'edit-kategori';
+        $reopenCreate = ($errors->any() && old('_modal') === 'tambah-kategori') || request('modal') === 'tambah-kategori';
+        $editTarget = (!$errors->any() && request()->filled('edit')) ? $kategoris->firstWhere('id', (int) request('edit')) : null;
+        $reopenEdit = ($errors->any() && old('_modal') === 'edit-kategori') || $editTarget !== null;
     @endphp
 
     <div x-data="{
-            editAction: @js($reopenEdit ? old('_edit_action') : ''),
-            editNama: @js($reopenEdit ? old('nama', '') : ''),
-            editDeskripsi: @js($reopenEdit ? old('deskripsi', '') : '')
+            editAction: @js($errors->any() && old('_modal') === 'edit-kategori' ? old('_edit_action') : ($editTarget ? route('kategoris.update', $editTarget) : '')),
+            editNama: @js($errors->any() && old('_modal') === 'edit-kategori' ? old('nama', '') : ($editTarget->nama ?? '')),
+            editDeskripsi: @js($errors->any() && old('_modal') === 'edit-kategori' ? old('deskripsi', '') : ($editTarget->deskripsi ?? ''))
         }"
         x-init="
             @if ($reopenCreate)

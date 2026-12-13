@@ -5,9 +5,9 @@
                 Dashboard {{ ucfirst($user->role) }}
             </h1>
             @can('create', App\Models\Permintaan::class)
-                <a href="{{ route('permintaans.create') }}" class="hidden sm:inline-flex nb-btn bg-[#FACC15] text-[#111111]">
+                <button type="button" x-data @click="$dispatch('open-modal', 'tambah-permintaan')" class="hidden sm:inline-flex nb-btn bg-[#FACC15] text-[#111111]">
                     + Ajukan Permintaan
-                </a>
+                </button>
             @endcan
         </div>
     </x-slot>
@@ -72,7 +72,7 @@
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
                 @can('create', App\Models\Permintaan::class)
-                    <a href="{{ route('permintaans.create') }}" class="nb-btn bg-[#FACC15] text-[#111111]">+ Buat Permintaan</a>
+                    <button type="button" x-data @click="$dispatch('open-modal', 'tambah-permintaan')" class="nb-btn bg-[#FACC15] text-[#111111]">+ Buat Permintaan</button>
                 @endcan
                 @can('lihat-laporan')
                     <a href="{{ route('laporan.index') }}" class="nb-btn bg-white dark:bg-[#222733] text-[#111111] dark:text-[#F5F3EC]">Buka Laporan</a>
@@ -159,4 +159,6 @@
             </div>
         </div>
     </div>
+
+    @include('permintaans._create-modal')
 </x-app-layout>

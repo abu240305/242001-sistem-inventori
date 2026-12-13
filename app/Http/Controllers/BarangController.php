@@ -35,12 +35,9 @@ class BarangController extends Controller
         return view('barangs.index', compact('barangs', 'kategoris', 'suppliers'));
     }
 
-    public function create(): View
+    public function create(): RedirectResponse
     {
-        $kategoris = Kategori::orderBy('nama')->get();
-        $suppliers = Supplier::orderBy('nama')->get();
-
-        return view('barangs.create', compact('kategoris', 'suppliers'));
+        return redirect()->route('barangs.index', ['modal' => 'tambah-barang']);
     }
 
     public function store(StoreBarangRequest $request): RedirectResponse
@@ -63,12 +60,9 @@ class BarangController extends Controller
         return view('barangs.show', compact('barang'));
     }
 
-    public function edit(Barang $barang): View
+    public function edit(Barang $barang): RedirectResponse
     {
-        $kategoris = Kategori::orderBy('nama')->get();
-        $suppliers = Supplier::orderBy('nama')->get();
-
-        return view('barangs.edit', compact('barang', 'kategoris', 'suppliers'));
+        return redirect()->route('barangs.index', ['edit' => $barang->id]);
     }
 
     public function update(UpdateBarangRequest $request, Barang $barang): RedirectResponse

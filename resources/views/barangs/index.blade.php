@@ -14,21 +14,30 @@
     </x-slot>
 
     @php
-        $reopenCreate = $errors->any() && old('_modal') === 'tambah-barang';
-        $reopenEdit = $errors->any() && old('_modal') === 'edit-barang';
+        $reopenCreate = ($errors->any() && old('_modal') === 'tambah-barang') || request('modal') === 'tambah-barang';
+        $editTarget = (!$errors->any() && request()->filled('edit')) ? $barangs->firstWhere('id', (int) request('edit')) : null;
+        $reopenEdit = ($errors->any() && old('_modal') === 'edit-barang') || $editTarget !== null;
+        $isEditError = $errors->any() && old('_modal') === 'edit-barang';
     @endphp
 
     <div class="space-y-6"
          x-data="{
-            editAction: @js($reopenEdit ? old('_edit_action') : ''),
-            editKode: @js($reopenEdit ? old('kode_barang', '') : ''),
-            editNama: @js($reopenEdit ? old('nama', '') : ''),
-            editKategori: @js($reopenEdit ? old('kategori_id', '') : ''),
-            editSupplier: @js($reopenEdit ? old('supplier_id', '') : ''),
-            editStok: @js($reopenEdit ? old('stok', 0) : 0),
-            editSatuan: @js($reopenEdit ? old('satuan', 'pcs') : 'pcs'),
-            editDeskripsi: @js($reopenEdit ? old('deskripsi', '') : ''),
-            editFotoUrl: ''
+            editAction: @js($isEditError ? old('_edit_action') : ($editTarget ? route('barangs.update', $editTarget) : '')),
+            editKode: @js($isEditError ? old('kode_barang', '') : ($editTarget->kode_barang ?? '')),
+            editNama: @js($isEditError ? old('nama', '') : ($editTarget->nama ?? '')),
+            editKategori: @js($isEditError ? old('kategori_id', '') : ($editTarget ? (string) $editTarget->kategori_id : '')),
+            editSupplier: @js($isEditError ? old('supplier_id', '') : ($editTarget ? (string) $editTarget->supplier_id : '')),
+            editStok: @js($isEditError ? old('stok', 0) : ($editTarget->stok ?? 0)),
+            editSatuan: @js($isEditError ? old('satuan', 'pcs') : ($editTarget->satuan ?? 'pcs')),
+            editDeskripsi: @js($isEditError ? old('deskripsi', '') : ($editTarget->deskripsi ?? '')),
+            editFotoUrl: @js($editTarget && $editTarget->foto ? Storage::url($editTarget->foto) : ''),
+            detailKode: '',
+            detailNama: '',
+            detailKategori: '',
+            detailSupplier: '',
+            detailStok: '',
+            detailDeskripsi: '',
+            detailFotoUrl: ''
          }"
          x-init="
             @if ($reopenCreate)
@@ -92,7 +101,20 @@
                                     {{ $barang->stok }} {{ $barang->satuan }}
                                 </td>
                                 <td class="py-3 px-4 text-right space-x-3 whitespace-nowrap">
-                                    <a href="{{ route('barangs.show', $barang) }}" class="text-xs font-extrabold uppercase underline underline-offset-4">Detail</a>
+                                    <button type="button"
+                                            @click="
+                                                detailKode = @js($barang->kode_barang);
+                                                detailNama = @js($barang->nama);
+                                                detailKategori = @js($barang->kategori->nama);
+                                                detailSupplier = @js($barang->supplier->nama);
+                                                detailStok = @js($barang->stok . ' ' . $barang->satuan);
+                                                detailDeskripsi = @js($barang->deskripsi ?? '-');
+                                                detailFotoUrl = @js($barang->foto ? Storage::url($barang->foto) : '');
+                                                $dispatch('open-modal', 'detail-barang');
+                                            "
+                                            class="text-xs font-extrabold uppercase underline underline-offset-4">
+                                        Detail
+                                    </button>
                                     @can('kelola-master')
                                         <button type="button"
                                                 @click="
@@ -294,5 +316,45 @@
                 </form>
             </x-form-modal>
         @endcan
+
+        {{-- Modal Detail Barang (Untuk Semua Role) --}}
+        <x-form-modal name="detail-barang" title="Detail Barang" maxWidth="2xl">
+            <div class="flex flex-col sm:flex-row gap-6">
+                <div class="shrink-0">
+                    <template x-if="detailFotoUrl">
+                        <img :src="detailFotoUrl" :alt="detailNama" class="h-40 w-40 object-cover border-2 border-[#111111] dark:border-[#E6E2D8]">
+                    </template>
+                    <template x-if="!detailFotoUrl">
+                        <div class="h-40 w-40 border-2 border-[#111111] dark:border-[#E6E2D8] bg-[#EAE5DA] dark:bg-[#222733] flex items-center justify-center text-xs font-mono font-bold text-[#4B4B45] dark:text-[#A3A8B8]">TIDAK ADA FOTO</div>
+                    </template>
+                </div>
+                <dl class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                    <div>
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Kode Barang</dt>
+                        <dd class="mt-1 font-mono font-bold" x-text="detailKode"></dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Stok Tersedia</dt>
+                        <dd class="mt-1 font-mono font-extrabold text-lg" x-text="detailStok"></dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Nama Barang</dt>
+                        <dd class="mt-1 font-bold" x-text="detailNama"></dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Kategori</dt>
+                        <dd class="mt-1 font-semibold" x-text="detailKategori"></dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Supplier</dt>
+                        <dd class="mt-1 font-semibold" x-text="detailSupplier"></dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Deskripsi</dt>
+                        <dd class="mt-1 text-[#4B4B45] dark:text-[#A3A8B8]" x-text="detailDeskripsi"></dd>
+                    </div>
+                </dl>
+            </div>
+        </x-form-modal>
     </div>
 </x-app-layout>

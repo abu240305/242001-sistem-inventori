@@ -17,9 +17,9 @@ class KategoriController extends Controller
         return view('kategoris.index', compact('kategoris'));
     }
 
-    public function create(): View
+    public function create(): RedirectResponse
     {
-        return view('kategoris.create');
+        return redirect()->route('kategoris.index', ['modal' => 'tambah-kategori']);
     }
 
     public function store(StoreKategoriRequest $request): RedirectResponse
@@ -29,9 +29,9 @@ class KategoriController extends Controller
         return redirect()->route('kategoris.index')->with('success', 'Kategori berhasil ditambahkan.');
     }
 
-    public function edit(Kategori $kategori): View
+    public function edit(Kategori $kategori): RedirectResponse
     {
-        return view('kategoris.edit', compact('kategori'));
+        return redirect()->route('kategoris.index', ['edit' => $kategori->id]);
     }
 
     public function update(UpdateKategoriRequest $request, Kategori $kategori): RedirectResponse

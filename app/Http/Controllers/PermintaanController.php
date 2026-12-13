@@ -55,16 +55,11 @@ class PermintaanController extends Controller
         return view('permintaans.trash', compact('permintaans'));
     }
 
-    public function create(): View
+    public function create(): RedirectResponse
     {
         $this->authorize('create', Permintaan::class);
 
-        $barangs = Barang::with('kategori')
-            ->where('stok', '>', 0)
-            ->orderBy('nama')
-            ->get();
-
-        return view('permintaans.create', compact('barangs'));
+        return redirect()->route('permintaans.index', ['modal' => 'tambah-permintaan']);
     }
 
     public function store(StorePermintaanRequest $request): RedirectResponse

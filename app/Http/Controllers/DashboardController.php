@@ -45,6 +45,11 @@ class DashboardController extends Controller
             ->limit(5)
             ->get();
 
-        return view('dashboard', compact('user', 'stats', 'recentPermintaans', 'stokMenipis'));
+        $barangs = Barang::with('kategori')
+            ->where('stok', '>', 0)
+            ->orderBy('nama')
+            ->get();
+
+        return view('dashboard', compact('user', 'stats', 'recentPermintaans', 'stokMenipis', 'barangs'));
     }
 }

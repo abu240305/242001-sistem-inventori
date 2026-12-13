@@ -12,16 +12,17 @@
     </x-slot>
 
     @php
-        $reopenCreate = $errors->any() && old('_modal') === 'tambah-supplier';
-        $reopenEdit = $errors->any() && old('_modal') === 'edit-supplier';
+        $reopenCreate = ($errors->any() && old('_modal') === 'tambah-supplier') || request('modal') === 'tambah-supplier';
+        $editTarget = (!$errors->any() && request()->filled('edit')) ? $suppliers->firstWhere('id', (int) request('edit')) : null;
+        $reopenEdit = ($errors->any() && old('_modal') === 'edit-supplier') || $editTarget !== null;
     @endphp
 
     <div x-data="{
-            editAction: @js($reopenEdit ? old('_edit_action') : ''),
-            editNama: @js($reopenEdit ? old('nama', '') : ''),
-            editTelepon: @js($reopenEdit ? old('telepon', '') : ''),
-            editEmail: @js($reopenEdit ? old('email', '') : ''),
-            editAlamat: @js($reopenEdit ? old('alamat', '') : '')
+            editAction: @js($errors->any() && old('_modal') === 'edit-supplier' ? old('_edit_action') : ($editTarget ? route('suppliers.update', $editTarget) : '')),
+            editNama: @js($errors->any() && old('_modal') === 'edit-supplier' ? old('nama', '') : ($editTarget->nama ?? '')),
+            editTelepon: @js($errors->any() && old('_modal') === 'edit-supplier' ? old('telepon', '') : ($editTarget->telepon ?? '')),
+            editEmail: @js($errors->any() && old('_modal') === 'edit-supplier' ? old('email', '') : ($editTarget->email ?? '')),
+            editAlamat: @js($errors->any() && old('_modal') === 'edit-supplier' ? old('alamat', '') : ($editTarget->alamat ?? ''))
         }"
         x-init="
             @if ($reopenCreate)

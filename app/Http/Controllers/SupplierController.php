@@ -17,9 +17,9 @@ class SupplierController extends Controller
         return view('suppliers.index', compact('suppliers'));
     }
 
-    public function create(): View
+    public function create(): RedirectResponse
     {
-        return view('suppliers.create');
+        return redirect()->route('suppliers.index', ['modal' => 'tambah-supplier']);
     }
 
     public function store(StoreSupplierRequest $request): RedirectResponse
@@ -29,9 +29,9 @@ class SupplierController extends Controller
         return redirect()->route('suppliers.index')->with('success', 'Supplier berhasil ditambahkan.');
     }
 
-    public function edit(Supplier $supplier): View
+    public function edit(Supplier $supplier): RedirectResponse
     {
-        return view('suppliers.edit', compact('supplier'));
+        return redirect()->route('suppliers.index', ['edit' => $supplier->id]);
     }
 
     public function update(UpdateSupplierRequest $request, Supplier $supplier): RedirectResponse
