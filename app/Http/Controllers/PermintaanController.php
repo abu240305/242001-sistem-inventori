@@ -14,6 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class PermintaanController extends Controller
@@ -106,6 +107,10 @@ class PermintaanController extends Controller
                 'catatan_verifikasi' => $permintaan->catatan_verifikasi,
                 'catatan_pengembalian' => $permintaan->catatan_pengembalian,
                 'berkas_url' => $permintaan->berkas_pendukung ? route('permintaans.berkas', $permintaan) : null,
+                'berkas_preview_url' => $permintaan->berkas_pendukung ? route('permintaans.berkas.preview', $permintaan) : null,
+                'berkas_is_image' => $permintaan->berkas_pendukung
+                    ? in_array(strtolower(pathinfo($permintaan->berkas_pendukung, PATHINFO_EXTENSION)), ['jpg', 'jpeg', 'png'], true)
+                    : false,
                 'verifier' => $permintaan->verifier
                     ? $permintaan->verifier->name.' ('.$permintaan->verified_at?->format('d M Y H:i').')'
                     : null,
@@ -177,6 +182,17 @@ class PermintaanController extends Controller
         }
 
         return Storage::disk('local')->download($permintaan->berkas_pendukung);
+    }
+
+    public function previewBerkas(Permintaan $permintaan): BinaryFileResponse
+    {
+        $this->authorize('view', $permintaan);
+
+        if (! $permintaan->berkas_pendukung || ! Storage::disk('local')->exists($permintaan->berkas_pendukung)) {
+            abort(404, 'Berkas pendukung tidak ditemukan.');
+        }
+
+        return response()->file(Storage::disk('local')->path($permintaan->berkas_pendukung));
     }
 
     public function destroy(Permintaan $permintaan): RedirectResponse

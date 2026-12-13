@@ -46,9 +46,14 @@
                     <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Berkas Pendukung</dt>
                     <dd class="mt-1">
                         @if ($permintaan->berkas_pendukung)
-                            <a href="{{ route('permintaans.berkas', $permintaan) }}" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
-                                Unduh Berkas Pendukung
-                            </a>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <a href="{{ route('permintaans.berkas.preview', $permintaan) }}" target="_blank" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
+                                    Pratinjau Berkas
+                                </a>
+                                <a href="{{ route('permintaans.berkas', $permintaan) }}" class="text-xs font-extrabold uppercase underline underline-offset-4">
+                                    Unduh
+                                </a>
+                            </div>
                         @else
                             <span class="text-[#4B4B45] dark:text-[#A3A8B8]">Tidak ada berkas</span>
                         @endif

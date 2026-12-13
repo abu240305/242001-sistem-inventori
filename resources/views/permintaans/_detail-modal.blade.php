@@ -8,6 +8,7 @@
         activeAction: @js($errors->any() ? old('aksi', '') : ''),
         catatan: @js($errors->any() ? old('catatan_verifikasi', '') : ''),
         catatanPengembalian: @js($errors->any() ? old('catatan_pengembalian', '') : ''),
+        showPreview: false,
         badgeClass(status) {
             const map = {
                 diajukan: 'bg-[#FEF08A] text-[#111111] border-[#111111] dark:bg-[#FACC15] dark:text-[#111111] dark:border-[#E6E2D8]',
@@ -29,6 +30,7 @@
                 this.activeAction = '';
                 this.catatan = '';
                 this.catatanPengembalian = '';
+                this.showPreview = false;
             }
             try {
                 const res = await fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
@@ -105,9 +107,15 @@
                         <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Berkas Pendukung</dt>
                         <dd class="mt-1">
                             <template x-if="data.berkas_url">
-                                <a :href="data.berkas_url" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
-                                    Unduh Berkas Pendukung
-                                </a>
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <button type="button"
+                                            @click="showPreview = !showPreview"
+                                            class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]"
+                                            x-text="showPreview ? 'Tutup Pratinjau' : 'Pratinjau Berkas'"></button>
+                                    <a :href="data.berkas_url" class="text-xs font-extrabold uppercase underline underline-offset-4">
+                                        Unduh
+                                    </a>
+                                </div>
                             </template>
                             <template x-if="!data.berkas_url">
                                 <span class="text-[#4B4B45] dark:text-[#A3A8B8]">Tidak ada berkas</span>
@@ -155,6 +163,24 @@
                         </div>
                     </template>
                 </dl>
+
+                {{-- Pratinjau Berkas Pendukung Inline --}}
+                <template x-if="showPreview && data.berkas_preview_url">
+                    <div class="border-2 border-[#111111] dark:border-[#E6E2D8] bg-[#EAE5DA] dark:bg-[#222733] p-3 space-y-2">
+                        <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">
+                            <span>Pratinjau Berkas Pendukung</span>
+                            <a :href="data.berkas_preview_url" target="_blank" class="underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
+                                Buka Tab Baru
+                            </a>
+                        </div>
+                        <template x-if="data.berkas_is_image">
+                            <img :src="data.berkas_preview_url" alt="Pratinjau berkas pendukung" class="max-h-96 mx-auto object-contain border-2 border-[#111111] dark:border-[#E6E2D8] bg-white">
+                        </template>
+                        <template x-if="!data.berkas_is_image">
+                            <iframe :src="data.berkas_preview_url" title="Pratinjau PDF" class="w-full h-96 border-2 border-[#111111] dark:border-[#E6E2D8] bg-white"></iframe>
+                        </template>
+                    </div>
+                </template>
 
                 {{-- Tabel Barang Diminta --}}
                 <div class="border-2 border-[#111111] dark:border-[#E6E2D8] overflow-hidden">

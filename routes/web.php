@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('permintaans', PermintaanController::class)->only(['index', 'create', 'store', 'show', 'update', 'destroy']);
     Route::patch('/permintaans/{permintaan}/status', [PermintaanController::class, 'updateStatus'])->name('permintaans.status');
     Route::get('/permintaans/{permintaan}/berkas', [PermintaanController::class, 'downloadBerkas'])->name('permintaans.berkas');
+    Route::get('/permintaans/{permintaan}/berkas/preview', [PermintaanController::class, 'previewBerkas'])->name('permintaans.berkas.preview');
     Route::get('/notifications', NotificationController::class)->name('notifications.index');
 
     Route::middleware('role:admin,manajer')->group(function () {
