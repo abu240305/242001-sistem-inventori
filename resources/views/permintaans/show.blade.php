@@ -142,7 +142,7 @@
             </div>
         @endif
 
-        @canany(['verify', 'decide', 'complete', 'requestReturn', 'confirmReturn'], $permintaan)
+        @canany(['verify', 'decide', 'reject', 'complete', 'requestReturn', 'confirmReturn'], $permintaan)
             <div class="nb-card p-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
                     <h2 class="text-sm font-extrabold uppercase tracking-wider">Tindakan Workflow Persetujuan &amp; Pengembalian</h2>
@@ -160,6 +160,9 @@
                         <button type="button" @click="$dispatch('open-modal', 'modal-setujui')" class="nb-btn bg-[#2563EB] text-white hover:bg-[#1D4ED8]">
                             Setujui Permintaan
                         </button>
+                    @endcan
+
+                    @can('reject', $permintaan)
                         <button type="button" @click="$dispatch('open-modal', 'modal-tolak')" class="nb-btn bg-[#DC2626] text-white hover:bg-[#EF4444]">
                             Tolak Permintaan
                         </button>
@@ -236,7 +239,9 @@
                     </div>
                 </form>
             </x-form-modal>
+        @endcan
 
+        @can('reject', $permintaan)
             <x-form-modal name="modal-tolak" title="Konfirmasi Penolakan">
                 <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-4">
                     @csrf

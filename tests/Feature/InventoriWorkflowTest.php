@@ -284,4 +284,29 @@ class InventoriWorkflowTest extends TestCase
         $this->assertSame(Permintaan::STATUS_SELESAI, $permintaan->fresh()->status);
         $this->assertSame(6, $barang->fresh()->stok);
     }
+
+    public function test_manager_can_reject_directly_from_diajukan_with_reason(): void
+    {
+        $manajer = User::factory()->create(['role' => User::ROLE_MANAJER]);
+        $staff = User::factory()->create(['role' => User::ROLE_STAFF]);
+        $barang = $this->seedMasterBarang(5);
+
+        $this->actingAs($staff)->post(route('permintaans.store'), [
+            'tanggal_permintaan' => now()->toDateString(),
+            'keperluan' => 'Pengajuan belum lengkap',
+            'items' => [
+                ['barang_id' => $barang->id, 'jumlah' => 1],
+            ],
+        ])->assertRedirect();
+
+        $permintaan = Permintaan::firstOrFail();
+
+        $this->actingAs($manajer)->patch(route('permintaans.status', $permintaan), [
+            'aksi' => 'tolak',
+            'catatan_verifikasi' => 'Lampiran surat belum dilampirkan',
+        ])->assertRedirect();
+
+        $this->assertSame(Permintaan::STATUS_DITOLAK, $permintaan->fresh()->status);
+        $this->assertSame('Lampiran surat belum dilampirkan', $permintaan->fresh()->catatan_verifikasi);
+    }
 }

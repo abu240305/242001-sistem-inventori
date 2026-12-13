@@ -135,6 +135,7 @@ class PermintaanController extends Controller
                 'permissions' => [
                     'verify' => $user->can('verify', $permintaan),
                     'decide' => $user->can('decide', $permintaan),
+                    'reject' => $user->can('reject', $permintaan),
                     'complete' => $user->can('complete', $permintaan),
                     'request_return' => $user->can('requestReturn', $permintaan),
                     'confirm_return' => $user->can('confirmReturn', $permintaan),
@@ -152,7 +153,8 @@ class PermintaanController extends Controller
 
         $ability = match ($aksi) {
             'verifikasi' => 'verify',
-            'setujui', 'tolak' => 'decide',
+            'setujui' => 'decide',
+            'tolak' => 'reject',
             'selesai' => 'complete',
             'ajukan_pengembalian' => 'requestReturn',
             'konfirmasi_pengembalian' => 'confirmReturn',
@@ -170,7 +172,13 @@ class PermintaanController extends Controller
 
         $statusLabel = str_replace('_', ' ', $updated->status);
 
-        return back()->with('success', "Status {$updated->kode_permintaan} berhasil diperbarui menjadi '{$statusLabel}'.");
+        $redirect = back()->with('success', "Status {$updated->kode_permintaan} berhasil diperbarui menjadi '{$statusLabel}'.");
+
+        if (in_array($aksi, ['verifikasi', 'setujui', 'ajukan_pengembalian'], true)) {
+            $redirect->with('open_detail_url', route('permintaans.show', $updated));
+        }
+
+        return $redirect;
     }
 
     public function downloadBerkas(Permintaan $permintaan): StreamedResponse

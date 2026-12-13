@@ -47,6 +47,12 @@ class PermintaanPolicy
             && $permintaan->status === Permintaan::STATUS_DIVERIFIKASI;
     }
 
+    public function reject(User $user, Permintaan $permintaan): bool
+    {
+        return $user->hasRole(User::ROLE_ADMIN, User::ROLE_MANAJER)
+            && in_array($permintaan->status, [Permintaan::STATUS_DIAJUKAN, Permintaan::STATUS_DIVERIFIKASI], true);
+    }
+
     public function complete(User $user, Permintaan $permintaan): bool
     {
         return $user->hasRole(User::ROLE_ADMIN)

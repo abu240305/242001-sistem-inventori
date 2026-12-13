@@ -14,12 +14,12 @@ use Illuminate\Validation\ValidationException;
 class PermintaanService
 {
     private const TRANSITION_MAP = [
-        'verifikasi' => [Permintaan::STATUS_DIAJUKAN, Permintaan::STATUS_DIVERIFIKASI],
-        'setujui' => [Permintaan::STATUS_DIVERIFIKASI, Permintaan::STATUS_DISETUJUI],
-        'tolak' => [Permintaan::STATUS_DIVERIFIKASI, Permintaan::STATUS_DITOLAK],
-        'selesai' => [Permintaan::STATUS_DISETUJUI, Permintaan::STATUS_SELESAI],
-        'ajukan_pengembalian' => [Permintaan::STATUS_SELESAI, Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN],
-        'konfirmasi_pengembalian' => [Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN, Permintaan::STATUS_DIKEMBALIKAN],
+        'verifikasi' => [[Permintaan::STATUS_DIAJUKAN], Permintaan::STATUS_DIVERIFIKASI],
+        'setujui' => [[Permintaan::STATUS_DIVERIFIKASI], Permintaan::STATUS_DISETUJUI],
+        'tolak' => [[Permintaan::STATUS_DIAJUKAN, Permintaan::STATUS_DIVERIFIKASI], Permintaan::STATUS_DITOLAK],
+        'selesai' => [[Permintaan::STATUS_DISETUJUI], Permintaan::STATUS_SELESAI],
+        'ajukan_pengembalian' => [[Permintaan::STATUS_SELESAI], Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN],
+        'konfirmasi_pengembalian' => [[Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN], Permintaan::STATUS_DIKEMBALIKAN],
     ];
 
     /**
@@ -116,15 +116,15 @@ class PermintaanService
             throw ValidationException::withMessages(['aksi' => 'Aksi status tidak valid.']);
         }
 
-        [$expectedStatus, $targetStatus] = self::TRANSITION_MAP[$aksi];
+        [$allowedStatuses, $targetStatus] = self::TRANSITION_MAP[$aksi];
 
-        return DB::transaction(function () use ($permintaan, $actor, $aksi, $expectedStatus, $targetStatus, $catatanVerifikasi, $catatanPengembalian): Permintaan {
+        return DB::transaction(function () use ($permintaan, $actor, $aksi, $allowedStatuses, $targetStatus, $catatanVerifikasi, $catatanPengembalian): Permintaan {
             $locked = Permintaan::with('barangs')
                 ->whereKey($permintaan->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if ($locked->status !== $expectedStatus) {
+            if (! in_array($locked->status, $allowedStatuses, true)) {
                 throw ValidationException::withMessages([
                     'status' => "Permintaan berstatus '{$locked->status}' tidak dapat diproses ke tahap '{$targetStatus}'.",
                 ]);

@@ -50,6 +50,8 @@
     x-init="
         @if ($errors->any() && old('_modal') === 'permintaan-detail' && old('_detail_url'))
             $nextTick(() => fetchDetail(@js(old('_detail_url')), true));
+        @elseif (session('open_detail_url'))
+            $nextTick(() => fetchDetail(@js(session('open_detail_url'))));
         @endif
     "
     @open-permintaan-detail.window="fetchDetail($event.detail)"
@@ -203,7 +205,7 @@
                 @endif
 
                 {{-- Panel Aksi Workflow Persetujuan & Pengembalian --}}
-                <template x-if="data.permissions.verify || data.permissions.decide || data.permissions.complete || data.permissions.request_return || data.permissions.confirm_return">
+                <template x-if="data.permissions.verify || data.permissions.decide || data.permissions.reject || data.permissions.complete || data.permissions.request_return || data.permissions.confirm_return">
                     <div class="border-t-2 border-[#111111] dark:border-[#E6E2D8] pt-4 space-y-3">
                         <div class="flex flex-wrap gap-2">
                             <template x-if="data.permissions.verify">
@@ -216,7 +218,7 @@
                                     Setujui Permintaan
                                 </button>
                             </template>
-                            <template x-if="data.permissions.decide">
+                            <template x-if="data.permissions.reject">
                                 <button type="button" @click="activeAction = 'tolak'" class="nb-btn bg-[#DC2626] text-white hover:bg-[#EF4444]">
                                     Tolak Permintaan
                                 </button>
