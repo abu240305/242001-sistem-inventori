@@ -3,6 +3,7 @@
 use App\Http\Controllers\BarangController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\LaporanController;
 use App\Http\Controllers\PermintaanController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SupplierController;
@@ -35,6 +36,11 @@ Route::middleware('auth')->group(function () {
     Route::resource('permintaans', PermintaanController::class)->only(['index', 'create', 'store', 'show', 'destroy']);
     Route::patch('/permintaans/{permintaan}/status', [PermintaanController::class, 'updateStatus'])->name('permintaans.status');
     Route::get('/permintaans/{permintaan}/berkas', [PermintaanController::class, 'downloadBerkas'])->name('permintaans.berkas');
+
+    Route::middleware('role:admin,manajer')->group(function () {
+        Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+        Route::get('/laporan/pdf', [LaporanController::class, 'exportPdf'])->name('laporan.pdf');
+    });
 });
 
 require __DIR__.'/auth.php';

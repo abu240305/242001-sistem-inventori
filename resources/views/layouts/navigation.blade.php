@@ -21,6 +21,11 @@
                     <x-nav-link :href="route('permintaans.index')" :active="request()->routeIs('permintaans.*')">
                         Permintaan
                     </x-nav-link>
+                    @can('lihat-laporan')
+                        <x-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
+                            Laporan
+                        </x-nav-link>
+                    @endcan
                     @can('kelola-master')
                         <x-nav-link :href="route('kategoris.index')" :active="request()->routeIs('kategoris.*')">
                             Kategori
@@ -95,6 +100,11 @@
             <x-responsive-nav-link :href="route('permintaans.index')" :active="request()->routeIs('permintaans.*')">
                 Permintaan
             </x-responsive-nav-link>
+            @can('lihat-laporan')
+                <x-responsive-nav-link :href="route('laporan.index')" :active="request()->routeIs('laporan.*')">
+                    Laporan
+                </x-responsive-nav-link>
+            @endcan
             @can('kelola-master')
                 <x-responsive-nav-link :href="route('kategoris.index')" :active="request()->routeIs('kategoris.*')">
                     Kategori
