@@ -1,3 +1,59 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    ::selection {
+        background-color: #FACC15;
+        color: #111111;
+    }
+
+    html {
+        scrollbar-gutter: stable;
+    }
+
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #EAE5DA;
+    }
+
+    .dark ::-webkit-scrollbar-track {
+        background: #14171F;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #111111;
+        border: 2px solid #EAE5DA;
+    }
+
+    .dark ::-webkit-scrollbar-thumb {
+        background: #E6E2D8;
+        border: 2px solid #14171F;
+    }
+}
+
+@layer components {
+    .nb-card {
+        @apply border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#181C24] shadow-[4px_4px_0px_0px_#111111] dark:shadow-[4px_4px_0px_0px_#3B4254];
+    }
+
+    .nb-card-sm {
+        @apply border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#181C24] shadow-[3px_3px_0px_0px_#111111] dark:shadow-[3px_3px_0px_0px_#3B4254];
+    }
+
+    .nb-btn {
+        @apply inline-flex items-center justify-center gap-2 border-2 border-[#111111] dark:border-[#E6E2D8] font-bold text-xs uppercase tracking-wider px-4 py-2.5 shadow-[3px_3px_0px_0px_#111111] dark:shadow-[3px_3px_0px_0px_#E6E2D8] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[4px_4px_0px_0px_#111111] dark:hover:shadow-[4px_4px_0px_0px_#E6E2D8] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB] dark:focus-visible:ring-[#FACC15] transition-all duration-100 disabled:opacity-40;
+    }
+
+    .nb-input {
+        @apply border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#11141B] text-[#111111] dark:text-[#F5F3EC] placeholder:text-[#6B6B63] dark:placeholder:text-[#8E95A8] rounded-none shadow-none focus:ring-0 focus:border-[#2563EB] dark:focus:border-[#FACC15] focus:shadow-[3px_3px_0px_0px_#2563EB] dark:focus:shadow-[3px_3px_0px_0px_#FACC15] transition-shadow duration-100;
+    }
+
+    .nb-table-head {
+        @apply bg-[#EAE5DA] dark:bg-[#222733] border-b-2 border-[#111111] dark:border-[#E6E2D8] text-[#111111] dark:text-[#F5F3EC] text-xs font-extrabold uppercase tracking-wider;
+    }
+}

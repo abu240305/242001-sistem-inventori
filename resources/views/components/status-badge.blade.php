@@ -2,15 +2,15 @@
 
 @php
     $styles = [
-        'diajukan' => 'bg-yellow-100 text-yellow-800 border-yellow-200',
-        'diverifikasi' => 'bg-blue-100 text-blue-800 border-blue-200',
-        'disetujui' => 'bg-indigo-100 text-indigo-800 border-indigo-200',
-        'ditolak' => 'bg-red-100 text-red-800 border-red-200',
-        'selesai' => 'bg-green-100 text-green-800 border-green-200',
+        'diajukan' => 'bg-[#FEF08A] text-[#111111] border-[#111111] dark:bg-[#FACC15] dark:text-[#111111] dark:border-[#E6E2D8]',
+        'diverifikasi' => 'bg-[#BFDBFE] text-[#111111] border-[#111111] dark:bg-[#3B82F6] dark:text-white dark:border-[#E6E2D8]',
+        'disetujui' => 'bg-[#C7D2FE] text-[#111111] border-[#111111] dark:bg-[#6366F1] dark:text-white dark:border-[#E6E2D8]',
+        'ditolak' => 'bg-[#FECACA] text-[#111111] border-[#111111] dark:bg-[#EF4444] dark:text-white dark:border-[#E6E2D8]',
+        'selesai' => 'bg-[#BBF7D0] text-[#111111] border-[#111111] dark:bg-[#22C55E] dark:text-[#111111] dark:border-[#E6E2D8]',
     ];
-    $class = $styles[$status] ?? 'bg-gray-100 text-gray-800 border-gray-200';
+    $class = $styles[$status] ?? 'bg-[#E5E7EB] text-[#111111] border-[#111111]';
 @endphp
 
-<span {{ $attributes->merge(['class' => "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border $class"]) }}>
-    {{ ucfirst($status) }}
+<span {{ $attributes->merge(['class' => "inline-flex items-center px-2.5 py-0.5 border-2 text-xs font-extrabold uppercase tracking-wider $class"]) }}>
+    {{ $status }}
 </span>

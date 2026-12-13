@@ -1,10 +1,10 @@
 <section>
     <header>
-        <h2 class="text-lg font-medium text-gray-900">
+        <h2 class="text-base font-extrabold uppercase tracking-wider text-[#111111] dark:text-[#F5F3EC]">
             {{ __('Profile Information') }}
         </h2>
 
-        <p class="mt-1 text-sm text-gray-600">
+        <p class="mt-1 text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
             {{ __("Update your account's profile information and email address.") }}
         </p>
     </header>
@@ -56,7 +56,7 @@
                     x-show="show"
                     x-transition
                     x-init="setTimeout(() => show = false, 2000)"
-                    class="text-sm text-gray-600"
+                    class="text-sm font-bold text-[#16A34A] dark:text-[#86EFAC]"
                 >{{ __('Saved.') }}</p>
             @endif
         </div>

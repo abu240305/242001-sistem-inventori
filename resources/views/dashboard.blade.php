@@ -1,127 +1,160 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-                Dashboard {{ ucfirst($user->role) }} — Sistem Manajemen Inventori
-            </h2>
-            <span class="text-sm text-gray-500">
-                Masuk sebagai: <strong>{{ $user->name }}</strong> ({{ strtoupper($user->role) }})
-            </span>
+        <div class="flex items-center justify-between gap-3">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight uppercase truncate">
+                Dashboard {{ ucfirst($user->role) }}
+            </h1>
+            @can('create', App\Models\Permintaan::class)
+                <a href="{{ route('permintaans.create') }}" class="hidden sm:inline-flex nb-btn bg-[#FACC15] text-[#111111]">
+                    + Ajukan Permintaan
+                </a>
+            @endcan
         </div>
     </x-slot>
 
-    <div class="py-8">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-            {{-- Ringkasan Statistik --}}
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-100">
-                    <div class="text-xs font-medium text-gray-500 uppercase">Total Jenis Barang</div>
-                    <div class="mt-2 text-2xl font-bold text-gray-900">{{ $stats['total_barang'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Total stok: {{ $stats['total_stok'] }}</div>
+    <div class="space-y-6">
+        {{-- Ringkasan Statistik Operasional --}}
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="nb-card p-5 bg-white dark:bg-[#181C24]">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Jenis Barang</span>
+                    <span class="px-2 py-0.5 border-2 border-[#111111] dark:border-[#E6E2D8] bg-[#EAE5DA] dark:bg-[#222733] text-[10px] font-mono font-bold">KATALOG</span>
                 </div>
-
-                <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-100">
-                    <div class="text-xs font-medium text-gray-500 uppercase">Menunggu Verifikasi</div>
-                    <div class="mt-2 text-2xl font-bold text-yellow-600">{{ $stats['permintaan_diajukan'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Status diajukan</div>
-                </div>
-
-                <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-100">
-                    <div class="text-xs font-medium text-gray-500 uppercase">Siap Diserahkan</div>
-                    <div class="mt-2 text-2xl font-bold text-indigo-600">{{ $stats['permintaan_disetujui'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Diverifikasi: {{ $stats['permintaan_diverifikasi'] }}</div>
-                </div>
-
-                <div class="bg-white p-5 rounded-lg shadow-sm border border-gray-100">
-                    <div class="text-xs font-medium text-gray-500 uppercase">Permintaan Selesai</div>
-                    <div class="mt-2 text-2xl font-bold text-green-600">{{ $stats['permintaan_selesai'] }}</div>
-                    <div class="mt-1 text-xs text-gray-500">Stok menipis (&le; 5): {{ $stats['stok_menipis'] }}</div>
-                </div>
+                <div class="mt-3 text-3xl font-extrabold tabular-nums">{{ $stats['total_barang'] }}</div>
+                <div class="mt-1 text-xs font-mono text-[#4B4B45] dark:text-[#A3A8B8]">Total stok: {{ $stats['total_stok'] }} unit</div>
             </div>
 
-            {{-- Panduan Tugas per Role --}}
-            <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
-                <h3 class="text-base font-semibold text-gray-800 mb-2">Tugas Role {{ ucfirst($user->role) }}</h3>
+            <div class="nb-card p-5 bg-[#FEF08A] dark:bg-[#422006]">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#111111] dark:text-[#FEF08A]">Menunggu Verifikasi</span>
+                    <span class="px-2 py-0.5 border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#181C24] text-[10px] font-mono font-bold">ANTRIAN</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold tabular-nums text-[#111111] dark:text-[#FEF08A]">{{ $stats['permintaan_diajukan'] }}</div>
+                <div class="mt-1 text-xs font-mono text-[#111111]/80 dark:text-[#FDE047]/90">Status: diajukan</div>
+            </div>
+
+            <div class="nb-card p-5 bg-[#DBEAFE] dark:bg-[#172554]">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#111111] dark:text-[#BFDBFE]">Siap Diserahkan</span>
+                    <span class="px-2 py-0.5 border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#181C24] text-[10px] font-mono font-bold">PROSES</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold tabular-nums text-[#111111] dark:text-[#BFDBFE]">{{ $stats['permintaan_disetujui'] }}</div>
+                <div class="mt-1 text-xs font-mono text-[#111111]/80 dark:text-[#93C5FD]">Diverifikasi: {{ $stats['permintaan_diverifikasi'] }}</div>
+            </div>
+
+            <div class="nb-card p-5 bg-[#DCFCE7] dark:bg-[#14532D]">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-[#111111] dark:text-[#BBF7D0]">Permintaan Selesai</span>
+                    <span class="px-2 py-0.5 border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#181C24] text-[10px] font-mono font-bold">SELESAI</span>
+                </div>
+                <div class="mt-3 text-3xl font-extrabold tabular-nums text-[#111111] dark:text-[#BBF7D0]">{{ $stats['permintaan_selesai'] }}</div>
+                <div class="mt-1 text-xs font-mono text-[#111111]/80 dark:text-[#86EFAC]">Stok menipis (&le; 5): {{ $stats['stok_menipis'] }}</div>
+            </div>
+        </div>
+
+        {{-- Ringkasan Peran & Aksi Cepat --}}
+        <div class="nb-card p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="space-y-1 max-w-3xl">
+                <h2 class="text-sm font-extrabold uppercase tracking-wider">Fokus Operasional — {{ strtoupper($user->role) }}</h2>
                 @if ($user->hasRole('admin'))
-                    <p class="text-sm text-gray-600">
-                        Anda mengelola master data (Kategori: {{ $stats['total_kategori'] }}, Supplier: {{ $stats['total_supplier'] }}, Barang: {{ $stats['total_barang'] }}), menyelesaikan penyerahan barang yang sudah disetujui manajer, serta mengunduh laporan rekapitulasi PDF.
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Kelola master data ({{ $stats['total_kategori'] }} kategori, {{ $stats['total_supplier'] }} supplier, {{ $stats['total_barang'] }} barang), selesaikan penyerahan barang berstatus disetujui, dan unduh rekap PDF.
                     </p>
                 @elseif ($user->hasRole('manajer'))
-                    <p class="text-sm text-gray-600">
-                        Anda bertugas memverifikasi pengajuan barang dari staff dan memutuskan persetujuan atau penolakan beserta catatan, serta memantau laporan transaksi.
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Verifikasi pengajuan masuk dari staff, putuskan persetujuan atau penolakan beserta catatan audit, serta pantau laporan transaksi.
                     </p>
                 @else
-                    <p class="text-sm text-gray-600">
-                        Anda dapat mengajukan permintaan barang beserta berkas pendukung dan memantau status persetujuan pengajuan milik Anda.
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Ajukan permintaan barang kebutuhan operasional beserta berkas pendukung dan pantau progres persetujuan pengajuan milik Anda.
                     </p>
                 @endif
             </div>
+            <div class="flex flex-wrap gap-2 shrink-0">
+                @can('create', App\Models\Permintaan::class)
+                    <a href="{{ route('permintaans.create') }}" class="nb-btn bg-[#FACC15] text-[#111111]">+ Buat Permintaan</a>
+                @endcan
+                @can('lihat-laporan')
+                    <a href="{{ route('laporan.index') }}" class="nb-btn bg-white dark:bg-[#222733] text-[#111111] dark:text-[#F5F3EC]">Buka Laporan</a>
+                @endcan
+            </div>
+        </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {{-- Permintaan Terbaru --}}
-                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
-                    <h3 class="text-base font-semibold text-gray-800 mb-4">Permintaan Terbaru</h3>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full text-sm">
-                            <thead>
-                                <tr class="border-b text-left text-gray-500">
-                                    <th class="py-2 pr-3">Kode</th>
-                                    <th class="py-2 pr-3">Pemohon</th>
-                                    <th class="py-2 pr-3">Item</th>
-                                    <th class="py-2">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y">
-                                @forelse ($recentPermintaans as $permintaan)
-                                    <tr>
-                                        <td class="py-2 pr-3 font-medium text-indigo-600">
-                                            <a href="{{ route('permintaans.show', $permintaan) }}" class="hover:underline">{{ $permintaan->kode_permintaan }}</a>
-                                        </td>
-                                        <td class="py-2 pr-3 text-gray-600">{{ $permintaan->user->name }}</td>
-                                        <td class="py-2 pr-3 text-gray-600">{{ $permintaan->barangs->count() }} barang</td>
-                                        <td class="py-2">
-                                            <x-status-badge :status="$permintaan->status" />
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="py-4 text-center text-gray-500">Belum ada data permintaan.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+        {{-- Tabel Utama --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {{-- Permintaan Terbaru --}}
+            <div class="nb-card overflow-hidden">
+                <div class="px-5 py-3.5 border-b-2 border-[#111111] dark:border-[#E6E2D8] bg-[#EAE5DA] dark:bg-[#222733] flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider">Permintaan Terbaru</h2>
+                    <a href="{{ route('permintaans.index') }}" class="text-xs font-extrabold uppercase underline underline-offset-4 hover:text-[#2563EB] dark:hover:text-[#FACC15]">Lihat Semua</a>
                 </div>
-
-                {{-- Barang Stok Menipis --}}
-                <div class="bg-white p-6 rounded-lg shadow-sm border border-gray-100">
-                    <h3 class="text-base font-semibold text-gray-800 mb-4">Peringatan Stok Menipis (&le; 5)</h3>
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full text-sm">
-                            <thead>
-                                <tr class="border-b text-left text-gray-500">
-                                    <th class="py-2 pr-3">Kode</th>
-                                    <th class="py-2 pr-3">Barang</th>
-                                    <th class="py-2 pr-3">Kategori</th>
-                                    <th class="py-2">Stok</th>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm tabular-nums">
+                        <thead class="nb-table-head">
+                            <tr>
+                                <th class="py-2.5 px-4 text-left">Kode</th>
+                                <th class="py-2.5 px-4 text-left">Pemohon</th>
+                                <th class="py-2.5 px-4 text-left">Item</th>
+                                <th class="py-2.5 px-4 text-left">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y-2 divide-[#111111]/15 dark:divide-[#E6E2D8]/15">
+                            @forelse ($recentPermintaans as $permintaan)
+                                <tr class="hover:bg-[#F4F1EA] dark:hover:bg-[#222733]/60">
+                                    <td class="py-3 px-4 font-mono text-xs font-bold">
+                                        <a href="{{ route('permintaans.show', $permintaan) }}" class="text-[#2563EB] dark:text-[#FACC15] underline underline-offset-2">
+                                            {{ $permintaan->kode_permintaan }}
+                                        </a>
+                                    </td>
+                                    <td class="py-3 px-4 font-medium">{{ $permintaan->user->name }}</td>
+                                    <td class="py-3 px-4 font-mono text-xs">{{ $permintaan->barangs->count() }} barang</td>
+                                    <td class="py-3 px-4">
+                                        <x-status-badge :status="$permintaan->status" />
+                                    </td>
                                 </tr>
-                            </thead>
-                            <tbody class="divide-y">
-                                @forelse ($stokMenipis as $barang)
-                                    <tr>
-                                        <td class="py-2 pr-3 font-medium text-gray-900">{{ $barang->kode_barang }}</td>
-                                        <td class="py-2 pr-3 text-gray-700">{{ $barang->nama }}</td>
-                                        <td class="py-2 pr-3 text-gray-600">{{ $barang->kategori->nama }}</td>
-                                        <td class="py-2 font-semibold text-red-600">{{ $barang->stok }} {{ $barang->satuan }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="py-4 text-center text-gray-500">Semua stok barang aman.</td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="py-6 text-center text-[#4B4B45] dark:text-[#A3A8B8]">Belum ada data permintaan.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Peringatan Stok Menipis --}}
+            <div class="nb-card overflow-hidden">
+                <div class="px-5 py-3.5 border-b-2 border-[#111111] dark:border-[#E6E2D8] bg-[#EAE5DA] dark:bg-[#222733] flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider">Peringatan Stok Menipis (&le; 5)</h2>
+                    <a href="{{ route('barangs.index') }}" class="text-xs font-extrabold uppercase underline underline-offset-4 hover:text-[#2563EB] dark:hover:text-[#FACC15]">Katalog</a>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="min-w-full text-sm tabular-nums">
+                        <thead class="nb-table-head">
+                            <tr>
+                                <th class="py-2.5 px-4 text-left">Kode</th>
+                                <th class="py-2.5 px-4 text-left">Barang</th>
+                                <th class="py-2.5 px-4 text-left">Kategori</th>
+                                <th class="py-2.5 px-4 text-left">Stok</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y-2 divide-[#111111]/15 dark:divide-[#E6E2D8]/15">
+                            @forelse ($stokMenipis as $barang)
+                                <tr class="hover:bg-[#F4F1EA] dark:hover:bg-[#222733]/60">
+                                    <td class="py-3 px-4 font-mono text-xs font-bold">{{ $barang->kode_barang }}</td>
+                                    <td class="py-3 px-4 font-medium">{{ $barang->nama }}</td>
+                                    <td class="py-3 px-4 text-[#4B4B45] dark:text-[#A3A8B8]">{{ $barang->kategori->nama }}</td>
+                                    <td class="py-3 px-4 font-mono font-extrabold text-[#DC2626] dark:text-[#F87171]">
+                                        {{ $barang->stok }} {{ $barang->satuan }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="py-6 text-center text-[#4B4B45] dark:text-[#A3A8B8]">Semua stok barang dalam kondisi aman.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>

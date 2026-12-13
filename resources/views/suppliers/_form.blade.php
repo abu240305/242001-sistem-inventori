@@ -20,12 +20,12 @@
 
     <div>
         <x-input-label for="alamat" value="Alamat" />
-        <textarea id="alamat" name="alamat" rows="3" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">{{ old('alamat', $supplier->alamat ?? '') }}</textarea>
+        <textarea id="alamat" name="alamat" rows="3" class="nb-input mt-1 block w-full">{{ old('alamat', $supplier->alamat ?? '') }}</textarea>
         <x-input-error class="mt-2" :messages="$errors->get('alamat')" />
     </div>
 
     <div class="flex items-center gap-3 pt-2">
         <x-primary-button>Simpan</x-primary-button>
-        <a href="{{ route('suppliers.index') }}" class="text-sm text-gray-600 hover:underline">Batal</a>
+        <a href="{{ route('suppliers.index') }}" class="nb-btn bg-white dark:bg-[#222733] text-[#111111] dark:text-[#F5F3EC]">Batal</a>
     </div>
 </div>

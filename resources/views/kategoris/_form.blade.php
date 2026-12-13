@@ -7,12 +7,12 @@
 
     <div>
         <x-input-label for="deskripsi" value="Deskripsi" />
-        <textarea id="deskripsi" name="deskripsi" rows="3" class="mt-1 block w-full border-gray-300 focus:border-indigo-500 focus:ring-indigo-500 rounded-md shadow-sm">{{ old('deskripsi', $kategori->deskripsi ?? '') }}</textarea>
+        <textarea id="deskripsi" name="deskripsi" rows="3" class="nb-input mt-1 block w-full">{{ old('deskripsi', $kategori->deskripsi ?? '') }}</textarea>
         <x-input-error class="mt-2" :messages="$errors->get('deskripsi')" />
     </div>
 
     <div class="flex items-center gap-3 pt-2">
         <x-primary-button>Simpan</x-primary-button>
-        <a href="{{ route('kategoris.index') }}" class="text-sm text-gray-600 hover:underline">Batal</a>
+        <a href="{{ route('kategoris.index') }}" class="nb-btn bg-white dark:bg-[#222733] text-[#111111] dark:text-[#F5F3EC]">Batal</a>
     </div>
 </div>
