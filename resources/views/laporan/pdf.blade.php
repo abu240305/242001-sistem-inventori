@@ -50,7 +50,7 @@
                             <div>&bull; {{ $barang->nama }} ({{ $barang->pivot->jumlah }} {{ $barang->satuan }})</div>
                         @endforeach
                     </td>
-                    <td class="badge">{{ $permintaan->status }}</td>
+                    <td class="badge">{{ str_replace('_', ' ', $permintaan->status) }}</td>
                 </tr>
             @empty
                 <tr>

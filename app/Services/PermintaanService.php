@@ -18,6 +18,8 @@ class PermintaanService
         'setujui' => [Permintaan::STATUS_DIVERIFIKASI, Permintaan::STATUS_DISETUJUI],
         'tolak' => [Permintaan::STATUS_DIVERIFIKASI, Permintaan::STATUS_DITOLAK],
         'selesai' => [Permintaan::STATUS_DISETUJUI, Permintaan::STATUS_SELESAI],
+        'ajukan_pengembalian' => [Permintaan::STATUS_SELESAI, Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN],
+        'konfirmasi_pengembalian' => [Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN, Permintaan::STATUS_DIKEMBALIKAN],
     ];
 
     /**
@@ -29,25 +31,7 @@ class PermintaanService
 
         try {
             return DB::transaction(function () use ($user, $data, $berkasPath): Permintaan {
-                $items = collect($data['items']);
-                $barangs = Barang::whereIn('id', $items->pluck('barang_id'))
-                    ->lockForUpdate()
-                    ->get()
-                    ->keyBy('id');
-
-                $attachData = [];
-                foreach ($items as $index => $item) {
-                    $barang = $barangs->get((int) $item['barang_id']);
-                    $jumlah = (int) $item['jumlah'];
-
-                    if (! $barang || $barang->stok < $jumlah) {
-                        throw ValidationException::withMessages([
-                            "items.{$index}.jumlah" => 'Stok '.($barang?->nama ?? 'barang').' tidak mencukupi (tersedia: '.($barang?->stok ?? 0).').',
-                        ]);
-                    }
-
-                    $attachData[$barang->id] = ['jumlah' => $jumlah];
-                }
+                $attachData = $this->lockAndPrepareItems($data['items']);
 
                 $permintaan = Permintaan::create([
                     'kode_permintaan' => 'REQ-'.now()->format('Ymd').'-'.Str::upper(Str::random(4)),
@@ -71,17 +55,70 @@ class PermintaanService
     }
 
     /**
-     * Jalankan transisi status berjenjang dan kurangi stok secara atomik saat selesai.
+     * Perbarui pengajuan permintaan yang masih berstatus diajukan beserta detail barangnya.
      */
-    public function transitionStatus(Permintaan $permintaan, User $actor, string $aksi, ?string $catatan = null): Permintaan
+    public function updatePermintaan(Permintaan $permintaan, array $data, ?UploadedFile $berkas = null): Permintaan
     {
+        $newBerkasPath = $berkas?->store('permintaans', 'local');
+        $oldBerkasPath = $permintaan->berkas_pendukung;
+
+        try {
+            $updated = DB::transaction(function () use ($permintaan, $data, $newBerkasPath): Permintaan {
+                $locked = Permintaan::whereKey($permintaan->id)->lockForUpdate()->firstOrFail();
+
+                if ($locked->status !== Permintaan::STATUS_DIAJUKAN) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Hanya permintaan berstatus diajukan yang dapat diubah.',
+                    ]);
+                }
+
+                $attachData = $this->lockAndPrepareItems($data['items']);
+
+                $updates = [
+                    'tanggal_permintaan' => $data['tanggal_permintaan'],
+                    'keperluan' => $data['keperluan'],
+                ];
+
+                if ($newBerkasPath) {
+                    $updates['berkas_pendukung'] = $newBerkasPath;
+                }
+
+                $locked->update($updates);
+                $locked->barangs()->sync($attachData);
+
+                return $locked->fresh(['user', 'barangs']);
+            });
+
+            if ($newBerkasPath && $oldBerkasPath) {
+                Storage::disk('local')->delete($oldBerkasPath);
+            }
+
+            return $updated;
+        } catch (\Throwable $e) {
+            if ($newBerkasPath) {
+                Storage::disk('local')->delete($newBerkasPath);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Jalankan transisi status berjenjang, kurangi stok saat selesai, dan kembalikan stok saat dikembalikan.
+     */
+    public function transitionStatus(
+        Permintaan $permintaan,
+        User $actor,
+        string $aksi,
+        ?string $catatanVerifikasi = null,
+        ?string $catatanPengembalian = null,
+    ): Permintaan {
         if (! isset(self::TRANSITION_MAP[$aksi])) {
             throw ValidationException::withMessages(['aksi' => 'Aksi status tidak valid.']);
         }
 
         [$expectedStatus, $targetStatus] = self::TRANSITION_MAP[$aksi];
 
-        return DB::transaction(function () use ($permintaan, $actor, $aksi, $expectedStatus, $targetStatus, $catatan): Permintaan {
+        return DB::transaction(function () use ($permintaan, $actor, $aksi, $expectedStatus, $targetStatus, $catatanVerifikasi, $catatanPengembalian): Permintaan {
             $locked = Permintaan::with('barangs')
                 ->whereKey($permintaan->id)
                 ->lockForUpdate()
@@ -94,27 +131,19 @@ class PermintaanService
             }
 
             if ($aksi === 'selesai') {
-                $barangIds = $locked->barangs->pluck('id');
-                $barangs = Barang::whereIn('id', $barangIds)->lockForUpdate()->get()->keyBy('id');
-
-                foreach ($locked->barangs as $item) {
-                    $barang = $barangs->get($item->id);
-                    $qty = (int) $item->pivot->jumlah;
-
-                    if (! $barang || $barang->stok < $qty) {
-                        throw ValidationException::withMessages([
-                            'status' => "Stok {$item->nama} tidak mencukupi untuk penyerahan (tersedia: ".($barang?->stok ?? 0).", dibutuhkan: {$qty}).",
-                        ]);
-                    }
-
-                    $barang->decrement('stok', $qty);
-                }
+                $this->adjustStock($locked, decrement: true);
+            } elseif ($aksi === 'konfirmasi_pengembalian') {
+                $this->adjustStock($locked, decrement: false);
             }
 
             $updates = ['status' => $targetStatus];
 
-            if ($catatan !== null && $catatan !== '') {
-                $updates['catatan_verifikasi'] = $catatan;
+            if ($catatanVerifikasi !== null && $catatanVerifikasi !== '') {
+                $updates['catatan_verifikasi'] = $catatanVerifikasi;
+            }
+
+            if ($catatanPengembalian !== null && $catatanPengembalian !== '') {
+                $updates['catatan_pengembalian'] = $catatanPengembalian;
             }
 
             if ($aksi === 'verifikasi') {
@@ -125,11 +154,17 @@ class PermintaanService
                 $updates['approved_at'] = now();
             } elseif ($aksi === 'selesai') {
                 $updates['completed_at'] = now();
+            } elseif ($aksi === 'ajukan_pengembalian') {
+                $updates['return_requested_by'] = $actor->id;
+                $updates['return_requested_at'] = now();
+            } elseif ($aksi === 'konfirmasi_pengembalian') {
+                $updates['returned_by'] = $actor->id;
+                $updates['returned_at'] = now();
             }
 
             $locked->update($updates);
 
-            return $locked->fresh(['user', 'barangs', 'verifier', 'approver']);
+            return $locked->fresh(['user', 'barangs', 'verifier', 'approver', 'returnRequester', 'returnConfirmer']);
         });
     }
 
@@ -154,6 +189,63 @@ class PermintaanService
 
         if ($berkasPath) {
             Storage::disk('local')->delete($berkasPath);
+        }
+    }
+
+    /**
+     * Kunci baris barang dan pastikan stok cukup sebelum menyimpan pengajuan/perubahan.
+     */
+    private function lockAndPrepareItems(array $rawItems): array
+    {
+        $items = collect($rawItems);
+        $barangs = Barang::whereIn('id', $items->pluck('barang_id'))
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
+        $attachData = [];
+        foreach ($items as $index => $item) {
+            $barang = $barangs->get((int) $item['barang_id']);
+            $jumlah = (int) $item['jumlah'];
+
+            if (! $barang || $barang->stok < $jumlah) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.jumlah" => 'Stok '.($barang?->nama ?? 'barang').' tidak mencukupi (tersedia: '.($barang?->stok ?? 0).').',
+                ]);
+            }
+
+            $attachData[$barang->id] = ['jumlah' => $jumlah];
+        }
+
+        return $attachData;
+    }
+
+    /**
+     * Kurangi atau kembalikan stok seluruh barang pada permintaan secara atomik.
+     */
+    private function adjustStock(Permintaan $permintaan, bool $decrement): void
+    {
+        $barangIds = $permintaan->barangs->pluck('id');
+        $barangs = Barang::whereIn('id', $barangIds)->lockForUpdate()->get()->keyBy('id');
+
+        foreach ($permintaan->barangs as $item) {
+            $barang = $barangs->get($item->id);
+            $qty = (int) $item->pivot->jumlah;
+
+            if (! $barang) {
+                continue;
+            }
+
+            if ($decrement) {
+                if ($barang->stok < $qty) {
+                    throw ValidationException::withMessages([
+                        'status' => "Stok {$item->nama} tidak mencukupi untuk penyerahan (tersedia: {$barang->stok}, dibutuhkan: {$qty}).",
+                    ]);
+                }
+                $barang->decrement('stok', $qty);
+            } else {
+                $barang->increment('stok', $qty);
+            }
         }
     }
 }

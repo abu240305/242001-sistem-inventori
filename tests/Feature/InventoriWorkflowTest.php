@@ -169,4 +169,91 @@ class InventoriWorkflowTest extends TestCase
         $this->assertDatabaseMissing('detail_permintaans', ['permintaan_id' => $permintaan->id]);
         Storage::disk('local')->assertMissing($berkasPath);
     }
+
+    public function test_staff_can_update_diajukan_permintaan_and_cannot_update_others(): void
+    {
+        $staff1 = User::factory()->create(['role' => User::ROLE_STAFF]);
+        $staff2 = User::factory()->create(['role' => User::ROLE_STAFF]);
+        $barang = $this->seedMasterBarang(10);
+
+        $this->actingAs($staff1)->post(route('permintaans.store'), [
+            'tanggal_permintaan' => now()->toDateString(),
+            'keperluan' => 'Keperluan awal',
+            'items' => [
+                ['barang_id' => $barang->id, 'jumlah' => 2],
+            ],
+        ])->assertRedirect();
+
+        $permintaan = Permintaan::firstOrFail();
+
+        $this->actingAs($staff2)->put(route('permintaans.update', $permintaan), [
+            'tanggal_permintaan' => now()->toDateString(),
+            'keperluan' => 'Coba ubah milik orang lain',
+            'items' => [
+                ['barang_id' => $barang->id, 'jumlah' => 1],
+            ],
+        ])->assertForbidden();
+
+        $this->actingAs($staff1)->put(route('permintaans.update', $permintaan), [
+            'tanggal_permintaan' => now()->toDateString(),
+            'keperluan' => 'Keperluan diperbarui',
+            'items' => [
+                ['barang_id' => $barang->id, 'jumlah' => 4],
+            ],
+        ])->assertRedirect();
+
+        $permintaan->refresh();
+        $this->assertSame('Keperluan diperbarui', $permintaan->keperluan);
+        $this->assertSame(4, (int) $permintaan->barangs()->first()->pivot->jumlah);
+    }
+
+    public function test_return_request_and_confirmation_restores_stock_and_updates_notifications(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN]);
+        $manajer = User::factory()->create(['role' => User::ROLE_MANAJER]);
+        $staff = User::factory()->create(['role' => User::ROLE_STAFF]);
+        $barang = $this->seedMasterBarang(10);
+
+        $this->actingAs($staff)->post(route('permintaans.store'), [
+            'tanggal_permintaan' => now()->toDateString(),
+            'keperluan' => 'Pinjam laptop proyek',
+            'items' => [
+                ['barang_id' => $barang->id, 'jumlah' => 3],
+            ],
+        ])->assertRedirect();
+
+        $permintaan = Permintaan::firstOrFail();
+
+        // Notification endpoint untuk Manajer harus menampilkan pengajuan baru
+        $this->actingAs($manajer)->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('count', 1)
+            ->assertJsonPath('items.0.kode_permintaan', $permintaan->kode_permintaan);
+
+        $this->actingAs($manajer)->patch(route('permintaans.status', $permintaan), ['aksi' => 'verifikasi']);
+        $this->actingAs($manajer)->patch(route('permintaans.status', $permintaan), ['aksi' => 'setujui']);
+        $this->actingAs($admin)->patch(route('permintaans.status', $permintaan), ['aksi' => 'selesai']);
+        $this->assertSame(7, $barang->fresh()->stok);
+
+        // Staff (peminjam) mengajukan pengembalian
+        $this->actingAs($staff)->patch(route('permintaans.status', $permintaan), [
+            'aksi' => 'ajukan_pengembalian',
+            'catatan_pengembalian' => 'Barang dikembalikan lengkap',
+        ])->assertRedirect();
+        $this->assertSame(Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN, $permintaan->fresh()->status);
+
+        // Notification endpoint untuk Admin menampilkan pengajuan pengembalian
+        $this->actingAs($admin)->getJson(route('notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('items.0.status', Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN);
+
+        // Admin mengonfirmasi barang kembali -> stok kembali 10
+        $this->actingAs($admin)->patch(route('permintaans.status', $permintaan), [
+            'aksi' => 'konfirmasi_pengembalian',
+            'catatan_pengembalian' => 'Kondisi baik',
+        ])->assertRedirect();
+
+        $this->assertSame(Permintaan::STATUS_DIKEMBALIKAN, $permintaan->fresh()->status);
+        $this->assertSame(10, $barang->fresh()->stok);
+    }
 }

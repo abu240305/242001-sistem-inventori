@@ -22,12 +22,18 @@ class Permintaan extends Model
 
     public const STATUS_SELESAI = 'selesai';
 
+    public const STATUS_PENGAJUAN_PENGEMBALIAN = 'pengajuan_pengembalian';
+
+    public const STATUS_DIKEMBALIKAN = 'dikembalikan';
+
     public const STATUSES = [
         self::STATUS_DIAJUKAN,
         self::STATUS_DIVERIFIKASI,
         self::STATUS_DISETUJUI,
         self::STATUS_DITOLAK,
         self::STATUS_SELESAI,
+        self::STATUS_PENGAJUAN_PENGEMBALIAN,
+        self::STATUS_DIKEMBALIKAN,
     ];
 
     protected $fillable = [
@@ -43,6 +49,11 @@ class Permintaan extends Model
         'approved_by',
         'approved_at',
         'completed_at',
+        'catatan_pengembalian',
+        'return_requested_by',
+        'return_requested_at',
+        'returned_by',
+        'returned_at',
     ];
 
     protected function casts(): array
@@ -52,6 +63,8 @@ class Permintaan extends Model
             'verified_at' => 'datetime',
             'approved_at' => 'datetime',
             'completed_at' => 'datetime',
+            'return_requested_at' => 'datetime',
+            'returned_at' => 'datetime',
         ];
     }
 
@@ -68,6 +81,16 @@ class Permintaan extends Model
     public function approver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function returnRequester(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'return_requested_by');
+    }
+
+    public function returnConfirmer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'returned_by');
     }
 
     public function barangs(): BelongsToMany

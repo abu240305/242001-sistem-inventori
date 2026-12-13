@@ -72,8 +72,26 @@
                 @endif
                 @if ($permintaan->completed_at)
                     <div>
-                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Diselesaikan Pada</dt>
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Diserahkan Pada</dt>
                         <dd class="mt-1 font-mono text-xs">{{ $permintaan->completed_at->format('d M Y H:i') }}</dd>
+                    </div>
+                @endif
+                @if ($permintaan->returnRequester)
+                    <div>
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Pengajuan Pengembalian</dt>
+                        <dd class="mt-1 font-mono text-xs">{{ $permintaan->returnRequester->name }} ({{ $permintaan->return_requested_at?->format('d M Y H:i') }})</dd>
+                    </div>
+                @endif
+                @if ($permintaan->returnConfirmer)
+                    <div>
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Dikonfirmasi Kembali Oleh</dt>
+                        <dd class="mt-1 font-mono text-xs">{{ $permintaan->returnConfirmer->name }} ({{ $permintaan->returned_at?->format('d M Y H:i') }})</dd>
+                    </div>
+                @endif
+                @if ($permintaan->catatan_pengembalian)
+                    <div class="sm:col-span-2">
+                        <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Catatan Pengembalian</dt>
+                        <dd class="mt-1">{{ $permintaan->catatan_pengembalian }}</dd>
                     </div>
                 @endif
             </dl>
@@ -119,10 +137,10 @@
             </div>
         @endif
 
-        @canany(['verify', 'decide', 'complete'], $permintaan)
+        @canany(['verify', 'decide', 'complete', 'requestReturn', 'confirmReturn'], $permintaan)
             <div class="nb-card p-6 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <h2 class="text-sm font-extrabold uppercase tracking-wider">Tindakan Workflow Persetujuan</h2>
+                    <h2 class="text-sm font-extrabold uppercase tracking-wider">Tindakan Workflow Persetujuan &amp; Pengembalian</h2>
                     <p class="text-xs text-[#4B4B45] dark:text-[#A3A8B8] mt-1">Klik tombol aksi untuk membuka konfirmasi pop-up.</p>
                 </div>
 
@@ -145,6 +163,18 @@
                     @can('complete', $permintaan)
                         <button type="button" @click="$dispatch('open-modal', 'modal-selesai')" class="nb-btn bg-[#22C55E] text-[#111111] hover:bg-[#4ADE80]">
                             Serahkan Barang &amp; Selesaikan
+                        </button>
+                    @endcan
+
+                    @can('requestReturn', $permintaan)
+                        <button type="button" @click="$dispatch('open-modal', 'modal-ajukan-pengembalian')" class="nb-btn bg-[#F97316] text-[#111111] hover:bg-[#FB923C]">
+                            Ajukan Pengembalian
+                        </button>
+                    @endcan
+
+                    @can('confirmReturn', $permintaan)
+                        <button type="button" @click="$dispatch('open-modal', 'modal-konfirmasi-pengembalian')" class="nb-btn bg-[#06B6D4] text-[#111111] hover:bg-[#22D3EE]">
+                            Konfirmasi Barang Kembali
                         </button>
                     @endcan
                 </div>
@@ -243,6 +273,58 @@
                     <div class="flex justify-end gap-3 pt-2">
                         <x-secondary-button x-on:click="$dispatch('close')">Batal</x-secondary-button>
                         <button type="submit" class="nb-btn bg-[#22C55E] text-[#111111] hover:bg-[#4ADE80]">Ya, Serahkan &amp; Selesaikan</button>
+                    </div>
+                </form>
+            </x-form-modal>
+        @endcan
+
+        {{-- Modal Pengajuan Pengembalian --}}
+        @can('requestReturn', $permintaan)
+            <x-form-modal name="modal-ajukan-pengembalian" title="Ajukan Pengembalian Barang">
+                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-4">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="_modal" value="modal-ajukan-pengembalian">
+                    <input type="hidden" name="aksi" value="ajukan_pengembalian">
+
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Ajukan pengembalian barang untuk transaksi <strong>{{ $permintaan->kode_permintaan }}</strong>? Admin akan memverifikasi dan mengembalikan stok gudang.
+                    </p>
+
+                    <div>
+                        <x-input-label for="request_return_catatan" value="Catatan Pengembalian (Opsional)" />
+                        <textarea id="request_return_catatan" name="catatan_pengembalian" rows="3" class="nb-input mt-1 block w-full">{{ old('catatan_pengembalian') }}</textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <x-secondary-button x-on:click="$dispatch('close')">Batal</x-secondary-button>
+                        <button type="submit" class="nb-btn bg-[#F97316] text-[#111111] hover:bg-[#FB923C]">Kirim Pengajuan Pengembalian</button>
+                    </div>
+                </form>
+            </x-form-modal>
+        @endcan
+
+        {{-- Modal Konfirmasi Pengembalian --}}
+        @can('confirmReturn', $permintaan)
+            <x-form-modal name="modal-konfirmasi-pengembalian" title="Konfirmasi Pengembalian Barang">
+                <form method="POST" action="{{ route('permintaans.status', $permintaan) }}" class="space-y-4">
+                    @csrf
+                    @method('PATCH')
+                    <input type="hidden" name="_modal" value="modal-konfirmasi-pengembalian">
+                    <input type="hidden" name="aksi" value="konfirmasi_pengembalian">
+
+                    <p class="text-sm text-[#4B4B45] dark:text-[#A3A8B8]">
+                        Konfirmasi barang pada <strong>{{ $permintaan->kode_permintaan }}</strong> telah diterima kembali? Stok barang di gudang akan otomatis bertambah kembali.
+                    </p>
+
+                    <div>
+                        <x-input-label for="confirm_return_catatan" value="Catatan Kondisi Barang (Opsional)" />
+                        <textarea id="confirm_return_catatan" name="catatan_pengembalian" rows="3" class="nb-input mt-1 block w-full">{{ old('catatan_pengembalian', $permintaan->catatan_pengembalian) }}</textarea>
+                    </div>
+
+                    <div class="flex justify-end gap-3 pt-2">
+                        <x-secondary-button x-on:click="$dispatch('close')">Batal</x-secondary-button>
+                        <button type="submit" class="nb-btn bg-[#06B6D4] text-[#111111] hover:bg-[#22D3EE]">Ya, Konfirmasi &amp; Kembalikan Stok</button>
                     </div>
                 </form>
             </x-form-modal>

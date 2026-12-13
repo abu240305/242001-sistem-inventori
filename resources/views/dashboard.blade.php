@@ -48,7 +48,9 @@
                     <span class="px-2 py-0.5 border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#181C24] text-[10px] font-mono font-bold">SELESAI</span>
                 </div>
                 <div class="mt-3 text-3xl font-extrabold tabular-nums text-[#111111] dark:text-[#BBF7D0]">{{ $stats['permintaan_selesai'] }}</div>
-                <div class="mt-1 text-xs font-mono text-[#111111]/80 dark:text-[#86EFAC]">Stok menipis (&le; 5): {{ $stats['stok_menipis'] }}</div>
+                <div class="mt-1 text-xs font-mono text-[#111111]/80 dark:text-[#86EFAC]">
+                    Pengajuan kembali: {{ $stats['permintaan_pengembalian'] }} &bull; Kembali: {{ $stats['permintaan_dikembalikan'] }}
+                </div>
             </div>
         </div>
 
@@ -101,14 +103,14 @@
                         <tbody class="divide-y-2 divide-[#111111]/15 dark:divide-[#E6E2D8]/15">
                             @forelse ($recentPermintaans as $permintaan)
                                 <tr class="hover:bg-[#F4F1EA] dark:hover:bg-[#222733]/60">
-                                    <td class="py-3 px-4 font-mono text-xs font-bold">
-                                        <button type="button"
-                                                x-data
-                                                @click="$dispatch('open-permintaan-detail', @js(route('permintaans.show', $permintaan)))"
-                                                class="text-[#2563EB] dark:text-[#FACC15] underline underline-offset-2 font-mono font-bold">
-                                            {{ $permintaan->kode_permintaan }}
-                                        </button>
-                                    </td>
+                                <td class="py-3 px-4 font-mono text-xs font-bold whitespace-nowrap">
+                                    <button type="button"
+                                            x-data
+                                            @click="$dispatch('open-permintaan-detail', @js(route('permintaans.show', $permintaan)))"
+                                            class="text-[#2563EB] dark:text-[#FACC15] underline underline-offset-2 font-mono font-bold">
+                                        {{ $permintaan->kode_permintaan }}
+                                    </button>
+                                </td>
                                     <td class="py-3 px-4 font-medium">{{ $permintaan->user->name }}</td>
                                     <td class="py-3 px-4 font-mono text-xs">{{ $permintaan->barangs->count() }} barang</td>
                                     <td class="py-3 px-4">

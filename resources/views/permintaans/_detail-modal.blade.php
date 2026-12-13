@@ -7,13 +7,16 @@
         detailUrl: @js($errors->any() ? old('_detail_url', '') : ''),
         activeAction: @js($errors->any() ? old('aksi', '') : ''),
         catatan: @js($errors->any() ? old('catatan_verifikasi', '') : ''),
+        catatanPengembalian: @js($errors->any() ? old('catatan_pengembalian', '') : ''),
         badgeClass(status) {
             const map = {
                 diajukan: 'bg-[#FEF08A] text-[#111111] border-[#111111] dark:bg-[#FACC15] dark:text-[#111111] dark:border-[#E6E2D8]',
                 diverifikasi: 'bg-[#BFDBFE] text-[#111111] border-[#111111] dark:bg-[#3B82F6] dark:text-white dark:border-[#E6E2D8]',
                 disetujui: 'bg-[#C7D2FE] text-[#111111] border-[#111111] dark:bg-[#6366F1] dark:text-white dark:border-[#E6E2D8]',
                 ditolak: 'bg-[#FECACA] text-[#111111] border-[#111111] dark:bg-[#EF4444] dark:text-white dark:border-[#E6E2D8]',
-                selesai: 'bg-[#BBF7D0] text-[#111111] border-[#111111] dark:bg-[#22C55E] dark:text-[#111111] dark:border-[#E6E2D8]'
+                selesai: 'bg-[#BBF7D0] text-[#111111] border-[#111111] dark:bg-[#22C55E] dark:text-[#111111] dark:border-[#E6E2D8]',
+                pengajuan_pengembalian: 'bg-[#FED7AA] text-[#111111] border-[#111111] dark:bg-[#F97316] dark:text-[#111111] dark:border-[#E6E2D8]',
+                dikembalikan: 'bg-[#A5F3FC] text-[#111111] border-[#111111] dark:bg-[#06B6D4] dark:text-[#111111] dark:border-[#E6E2D8]'
             };
             return map[status] || 'bg-[#E5E7EB] text-[#111111] border-[#111111]';
         },
@@ -25,13 +28,15 @@
             if (!preserveAction) {
                 this.activeAction = '';
                 this.catatan = '';
+                this.catatanPengembalian = '';
             }
             try {
-                const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                const res = await fetch(url, { headers: { 'Accept': 'application/json' }, cache: 'no-store' });
                 if (!res.ok) throw new Error('Gagal memuat detail permintaan.');
                 this.data = await res.json();
                 if (!preserveAction) {
                     this.catatan = this.data.catatan_verifikasi || '';
+                    this.catatanPengembalian = this.data.catatan_pengembalian || '';
                 }
             } catch (e) {
                 this.error = e.message || 'Terjadi kesalahan saat memuat data.';
@@ -61,7 +66,7 @@
 
             <div class="flex items-center gap-3">
                 <template x-if="data">
-                    <span :class="badgeClass(data.status)" class="inline-flex items-center px-2.5 py-0.5 border-2 text-xs font-extrabold uppercase tracking-wider" x-text="data.status"></span>
+                    <span :class="badgeClass(data.status)" class="inline-flex items-center px-2.5 py-0.5 border-2 text-xs font-extrabold uppercase tracking-wider" x-text="data.status_label"></span>
                 </template>
                 <button type="button" @click="open = false" class="p-1.5 border-2 border-[#111111] dark:border-[#E6E2D8] hover:bg-[#FACC15] hover:text-[#111111]" aria-label="Tutup">
                     <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -127,8 +132,26 @@
                     </template>
                     <template x-if="data.completed_at">
                         <div>
-                            <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Diselesaikan Pada</dt>
+                            <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Diserahkan Pada</dt>
                             <dd class="mt-1 font-mono text-xs" x-text="data.completed_at"></dd>
+                        </div>
+                    </template>
+                    <template x-if="data.return_requester">
+                        <div>
+                            <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Pengajuan Pengembalian</dt>
+                            <dd class="mt-1 font-mono text-xs" x-text="data.return_requester"></dd>
+                        </div>
+                    </template>
+                    <template x-if="data.return_confirmer">
+                        <div>
+                            <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Dikonfirmasi Kembali Oleh</dt>
+                            <dd class="mt-1 font-mono text-xs" x-text="data.return_confirmer"></dd>
+                        </div>
+                    </template>
+                    <template x-if="data.catatan_pengembalian">
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs font-extrabold uppercase tracking-wider text-[#4B4B45] dark:text-[#A3A8B8]">Catatan Pengembalian</dt>
+                            <dd class="mt-1" x-text="data.catatan_pengembalian"></dd>
                         </div>
                     </template>
                 </dl>
@@ -136,7 +159,7 @@
                 {{-- Tabel Barang Diminta --}}
                 <div class="border-2 border-[#111111] dark:border-[#E6E2D8] overflow-hidden">
                     <div class="px-4 py-2.5 border-b-2 border-[#111111] dark:border-[#E6E2D8] bg-[#EAE5DA] dark:bg-[#222733] text-xs font-extrabold uppercase tracking-wider">
-                        Barang yang Diminta
+                        Barang yang Diminta / Dipinjam
                     </div>
                     <div class="overflow-x-auto">
                         <table class="min-w-full text-sm tabular-nums">
@@ -145,16 +168,16 @@
                                     <th class="py-2 px-3 text-left">Kode</th>
                                     <th class="py-2 px-3 text-left">Nama Barang</th>
                                     <th class="py-2 px-3 text-left">Stok</th>
-                                    <th class="py-2 px-3 text-left">Diminta</th>
+                                    <th class="py-2 px-3 text-left">Jumlah</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y-2 divide-[#111111]/15 dark:divide-[#E6E2D8]/15">
                                 <template x-for="item in data.barangs" :key="item.kode_barang">
                                     <tr>
-                                        <td class="py-2 px-3 font-mono text-xs font-bold" x-text="item.kode_barang"></td>
+                                        <td class="py-2 px-3 font-mono text-xs font-bold whitespace-nowrap" x-text="item.kode_barang"></td>
                                         <td class="py-2 px-3 font-bold" x-text="item.nama"></td>
-                                        <td class="py-2 px-3 font-mono text-xs" x-text="item.stok + ' ' + item.satuan"></td>
-                                        <td class="py-2 px-3 font-mono font-extrabold" x-text="item.jumlah + ' ' + item.satuan"></td>
+                                        <td class="py-2 px-3 font-mono text-xs whitespace-nowrap" x-text="item.stok + ' ' + item.satuan"></td>
+                                        <td class="py-2 px-3 font-mono font-extrabold whitespace-nowrap" x-text="item.jumlah + ' ' + item.satuan"></td>
                                     </tr>
                                 </template>
                             </tbody>
@@ -170,8 +193,8 @@
                     </div>
                 @endif
 
-                {{-- Panel Aksi Workflow Persetujuan di Dalam Modal --}}
-                <template x-if="data.permissions.verify || data.permissions.decide || data.permissions.complete">
+                {{-- Panel Aksi Workflow Persetujuan & Pengembalian --}}
+                <template x-if="data.permissions.verify || data.permissions.decide || data.permissions.complete || data.permissions.request_return || data.permissions.confirm_return">
                     <div class="border-t-2 border-[#111111] dark:border-[#E6E2D8] pt-4 space-y-3">
                         <div class="flex flex-wrap gap-2">
                             <template x-if="data.permissions.verify">
@@ -194,6 +217,16 @@
                                     Serahkan Barang &amp; Selesaikan
                                 </button>
                             </template>
+                            <template x-if="data.permissions.request_return">
+                                <button type="button" @click="activeAction = 'ajukan_pengembalian'" class="nb-btn bg-[#F97316] text-[#111111] hover:bg-[#FB923C]">
+                                    Ajukan Pengembalian
+                                </button>
+                            </template>
+                            <template x-if="data.permissions.confirm_return">
+                                <button type="button" @click="activeAction = 'konfirmasi_pengembalian'" class="nb-btn bg-[#06B6D4] text-[#111111] hover:bg-[#22D3EE]">
+                                    Konfirmasi Barang Kembali
+                                </button>
+                            </template>
                         </div>
 
                         <template x-if="activeAction">
@@ -209,14 +242,25 @@
                                     <span x-show="activeAction === 'setujui'">Konfirmasi Persetujuan Permintaan</span>
                                     <span x-show="activeAction === 'tolak'">Konfirmasi Penolakan Permintaan</span>
                                     <span x-show="activeAction === 'selesai'">Konfirmasi Penyerahan Barang (Stok Akan Dikurangi)</span>
+                                    <span x-show="activeAction === 'ajukan_pengembalian'">Ajukan Pengembalian Barang</span>
+                                    <span x-show="activeAction === 'konfirmasi_pengembalian'">Konfirmasi Pengembalian (Stok Barang Akan Dikembalikan)</span>
                                 </div>
 
-                                <template x-if="activeAction !== 'selesai'">
+                                <template x-if="activeAction === 'verifikasi' || activeAction === 'setujui' || activeAction === 'tolak'">
                                     <div>
                                         <label class="block text-xs font-extrabold uppercase tracking-wider mb-1">
                                             <span x-text="activeAction === 'tolak' ? 'Alasan Penolakan (Wajib)' : 'Catatan (Opsional)'"></span>
                                         </label>
                                         <textarea name="catatan_verifikasi" rows="2" x-model="catatan" :required="activeAction === 'tolak'" class="nb-input block w-full"></textarea>
+                                    </div>
+                                </template>
+
+                                <template x-if="activeAction === 'ajukan_pengembalian' || activeAction === 'konfirmasi_pengembalian'">
+                                    <div>
+                                        <label class="block text-xs font-extrabold uppercase tracking-wider mb-1">
+                                            Catatan Kondisi / Pengembalian (Opsional)
+                                        </label>
+                                        <textarea name="catatan_pengembalian" rows="2" x-model="catatanPengembalian" class="nb-input block w-full"></textarea>
                                     </div>
                                 </template>
 
@@ -229,7 +273,9 @@
                                                 'bg-[#FACC15] text-[#111111]': activeAction === 'verifikasi',
                                                 'bg-[#2563EB] text-white': activeAction === 'setujui',
                                                 'bg-[#DC2626] text-white': activeAction === 'tolak',
-                                                'bg-[#22C55E] text-[#111111]': activeAction === 'selesai'
+                                                'bg-[#22C55E] text-[#111111]': activeAction === 'selesai',
+                                                'bg-[#F97316] text-[#111111]': activeAction === 'ajukan_pengembalian',
+                                                'bg-[#06B6D4] text-[#111111]': activeAction === 'konfirmasi_pengembalian'
                                             }"
                                             class="nb-btn">
                                         Konfirmasi &amp; Proses

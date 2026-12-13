@@ -37,6 +37,8 @@ class DashboardController extends Controller
             'permintaan_diverifikasi' => (clone $permintaanQuery)->where('status', Permintaan::STATUS_DIVERIFIKASI)->count(),
             'permintaan_disetujui' => (clone $permintaanQuery)->where('status', Permintaan::STATUS_DISETUJUI)->count(),
             'permintaan_selesai' => (clone $permintaanQuery)->where('status', Permintaan::STATUS_SELESAI)->count(),
+            'permintaan_pengembalian' => (clone $permintaanQuery)->where('status', Permintaan::STATUS_PENGAJUAN_PENGEMBALIAN)->count(),
+            'permintaan_dikembalikan' => (clone $permintaanQuery)->where('status', Permintaan::STATUS_DIKEMBALIKAN)->count(),
         ];
 
         $stokMenipis = Barang::with(['kategori', 'supplier'])

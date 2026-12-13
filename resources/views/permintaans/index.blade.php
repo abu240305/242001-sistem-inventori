@@ -6,7 +6,7 @@
                 <button type="button"
                         x-data
                         @click="$dispatch('open-modal', 'tambah-permintaan')"
-                        class="nb-btn bg-[#FACC15] text-[#111111]">
+                        class="nb-btn bg-[#FACC15] text-[#111111] shrink-0">
                     + Ajukan Permintaan
                 </button>
             @endcan
@@ -16,13 +16,13 @@
     <div class="space-y-6">
         {{-- Filter Status --}}
         <form method="GET" action="{{ route('permintaans.index') }}" class="nb-card p-4 flex flex-wrap gap-3 items-end">
-            <div class="w-56">
+            <div class="w-60">
                 <x-input-label for="status" value="Filter Status" />
                 <select id="status" name="status" class="nb-input mt-1 block w-full">
                     <option value="">Semua Status</option>
                     @foreach (App\Models\Permintaan::STATUSES as $statusOption)
                         <option value="{{ $statusOption }}" @selected(request('status') === $statusOption)>
-                            {{ ucfirst($statusOption) }}
+                            {{ ucwords(str_replace('_', ' ', $statusOption)) }}
                         </option>
                     @endforeach
                 </select>
@@ -38,24 +38,24 @@
                 <table class="min-w-full text-sm tabular-nums">
                     <thead class="nb-table-head">
                         <tr>
-                            <th class="py-3 px-4 text-left">Kode</th>
-                            <th class="py-3 px-4 text-left">Tanggal</th>
-                            <th class="py-3 px-4 text-left">Pemohon</th>
+                            <th class="py-3 px-4 text-left whitespace-nowrap">Kode</th>
+                            <th class="py-3 px-4 text-left whitespace-nowrap">Tanggal</th>
+                            <th class="py-3 px-4 text-left whitespace-nowrap">Pemohon</th>
                             <th class="py-3 px-4 text-left">Keperluan</th>
-                            <th class="py-3 px-4 text-left">Barang</th>
-                            <th class="py-3 px-4 text-left">Status</th>
-                            <th class="py-3 px-4 text-right">Aksi</th>
+                            <th class="py-3 px-4 text-left whitespace-nowrap">Barang</th>
+                            <th class="py-3 px-4 text-left whitespace-nowrap">Status</th>
+                            <th class="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y-2 divide-[#111111]/15 dark:divide-[#E6E2D8]/15">
                         @forelse ($permintaans as $permintaan)
                             <tr class="hover:bg-[#F4F1EA] dark:hover:bg-[#222733]/60">
-                                <td class="py-3 px-4 font-mono text-xs font-bold">{{ $permintaan->kode_permintaan }}</td>
+                                <td class="py-3 px-4 font-mono text-xs font-bold whitespace-nowrap">{{ $permintaan->kode_permintaan }}</td>
                                 <td class="py-3 px-4 font-mono text-xs whitespace-nowrap">{{ $permintaan->tanggal_permintaan->format('d M Y') }}</td>
-                                <td class="py-3 px-4 font-semibold">{{ $permintaan->user->name }}</td>
-                                <td class="py-3 px-4 text-[#4B4B45] dark:text-[#A3A8B8] max-w-xs truncate">{{ $permintaan->keperluan }}</td>
-                                <td class="py-3 px-4 font-mono text-xs">{{ $permintaan->barangs->count() }} item</td>
-                                <td class="py-3 px-4">
+                                <td class="py-3 px-4 font-semibold whitespace-nowrap">{{ $permintaan->user->name }}</td>
+                                <td class="py-3 px-4 text-[#4B4B45] dark:text-[#A3A8B8] max-w-[220px] truncate">{{ $permintaan->keperluan }}</td>
+                                <td class="py-3 px-4 font-mono text-xs whitespace-nowrap">{{ $permintaan->barangs->count() }} item</td>
+                                <td class="py-3 px-4 whitespace-nowrap">
                                     <x-status-badge :status="$permintaan->status" />
                                 </td>
                                 <td class="py-3 px-4 text-right space-x-3 whitespace-nowrap">
@@ -64,6 +64,18 @@
                                             class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
                                         Detail
                                     </button>
+                                    @can('update', $permintaan)
+                                        <button type="button"
+                                                @click="$dispatch('open-edit-permintaan', {
+                                                    action: @js(route('permintaans.update', $permintaan)),
+                                                    tanggal: @js($permintaan->tanggal_permintaan->toDateString()),
+                                                    keperluan: @js($permintaan->keperluan),
+                                                    items: @js($permintaan->barangs->map(fn ($b) => ['barang_id' => (string) $b->id, 'jumlah' => $b->pivot->jumlah])->values())
+                                                })"
+                                                class="text-xs font-extrabold uppercase underline underline-offset-4">
+                                            Ubah
+                                        </button>
+                                    @endcan
                                     @can('delete', $permintaan)
                                         <button type="button"
                                                 @click="$dispatch('open-confirm', {
@@ -96,5 +108,6 @@
         </div>
 
         @include('permintaans._create-modal')
+        @include('permintaans._edit-modal')
     </div>
 </x-app-layout>

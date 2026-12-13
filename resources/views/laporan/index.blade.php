@@ -27,7 +27,7 @@
                     <option value="">Semua Status</option>
                     @foreach (App\Models\Permintaan::STATUSES as $statusOption)
                         <option value="{{ $statusOption }}" @selected(($filters['status'] ?? '') === $statusOption)>
-                            {{ ucfirst($statusOption) }}
+                            {{ ucwords(str_replace('_', ' ', $statusOption)) }}
                         </option>
                     @endforeach
                 </select>

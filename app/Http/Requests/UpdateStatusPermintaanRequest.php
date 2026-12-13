@@ -14,8 +14,9 @@ class UpdateStatusPermintaanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'aksi' => ['required', 'in:verifikasi,setujui,tolak,selesai'],
+            'aksi' => ['required', 'in:verifikasi,setujui,tolak,selesai,ajukan_pengembalian,konfirmasi_pengembalian'],
             'catatan_verifikasi' => ['nullable', 'string', 'max:1000', 'required_if:aksi,tolak'],
+            'catatan_pengembalian' => ['nullable', 'string', 'max:1000'],
         ];
     }
 

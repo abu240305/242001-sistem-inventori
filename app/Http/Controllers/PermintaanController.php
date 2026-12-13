@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePermintaanRequest;
+use App\Http\Requests\UpdatePermintaanRequest;
 use App\Http\Requests\UpdateStatusPermintaanRequest;
 use App\Models\Barang;
 use App\Models\Permintaan;
@@ -27,7 +28,7 @@ class PermintaanController extends Controller
 
         $user = $request->user();
 
-        $permintaans = Permintaan::with(['user', 'barangs', 'verifier', 'approver'])
+        $permintaans = Permintaan::with(['user', 'barangs', 'verifier', 'approver', 'returnRequester', 'returnConfirmer'])
             ->when($user->hasRole(User::ROLE_STAFF), fn ($q) => $q->where('user_id', $user->id))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')->toString()))
             ->latest('tanggal_permintaan')
@@ -74,11 +75,22 @@ class PermintaanController extends Controller
         return back()->with('success', "Permintaan {$permintaan->kode_permintaan} berhasil diajukan.");
     }
 
+    public function update(UpdatePermintaanRequest $request, Permintaan $permintaan): RedirectResponse
+    {
+        $updated = $this->permintaanService->updatePermintaan(
+            $permintaan,
+            $request->validated(),
+            $request->file('berkas_pendukung'),
+        );
+
+        return back()->with('success', "Permintaan {$updated->kode_permintaan} berhasil diperbarui.");
+    }
+
     public function show(Request $request, Permintaan $permintaan): View|JsonResponse
     {
         $this->authorize('view', $permintaan);
 
-        $permintaan->load(['user', 'barangs.kategori', 'verifier', 'approver']);
+        $permintaan->load(['user', 'barangs.kategori', 'verifier', 'approver', 'returnRequester', 'returnConfirmer']);
 
         if ($request->wantsJson()) {
             $user = $request->user();
@@ -87,10 +99,12 @@ class PermintaanController extends Controller
                 'id' => $permintaan->id,
                 'kode_permintaan' => $permintaan->kode_permintaan,
                 'status' => $permintaan->status,
+                'status_label' => str_replace('_', ' ', $permintaan->status),
                 'pemohon' => $permintaan->user->name.' ('.$permintaan->user->email.')',
                 'tanggal_permintaan' => $permintaan->tanggal_permintaan->format('d M Y'),
                 'keperluan' => $permintaan->keperluan,
                 'catatan_verifikasi' => $permintaan->catatan_verifikasi,
+                'catatan_pengembalian' => $permintaan->catatan_pengembalian,
                 'berkas_url' => $permintaan->berkas_pendukung ? route('permintaans.berkas', $permintaan) : null,
                 'verifier' => $permintaan->verifier
                     ? $permintaan->verifier->name.' ('.$permintaan->verified_at?->format('d M Y H:i').')'
@@ -99,6 +113,12 @@ class PermintaanController extends Controller
                     ? $permintaan->approver->name.' ('.$permintaan->approved_at?->format('d M Y H:i').')'
                     : null,
                 'completed_at' => $permintaan->completed_at?->format('d M Y H:i'),
+                'return_requester' => $permintaan->returnRequester
+                    ? $permintaan->returnRequester->name.' ('.$permintaan->return_requested_at?->format('d M Y H:i').')'
+                    : null,
+                'return_confirmer' => $permintaan->returnConfirmer
+                    ? $permintaan->returnConfirmer->name.' ('.$permintaan->returned_at?->format('d M Y H:i').')'
+                    : null,
                 'barangs' => $permintaan->barangs->map(fn ($b) => [
                     'kode_barang' => $b->kode_barang,
                     'nama' => $b->nama,
@@ -111,6 +131,8 @@ class PermintaanController extends Controller
                     'verify' => $user->can('verify', $permintaan),
                     'decide' => $user->can('decide', $permintaan),
                     'complete' => $user->can('complete', $permintaan),
+                    'request_return' => $user->can('requestReturn', $permintaan),
+                    'confirm_return' => $user->can('confirmReturn', $permintaan),
                 ],
                 'status_url' => route('permintaans.status', $permintaan),
             ]);
@@ -127,6 +149,8 @@ class PermintaanController extends Controller
             'verifikasi' => 'verify',
             'setujui', 'tolak' => 'decide',
             'selesai' => 'complete',
+            'ajukan_pengembalian' => 'requestReturn',
+            'konfirmasi_pengembalian' => 'confirmReturn',
         };
 
         $this->authorize($ability, $permintaan);
@@ -136,9 +160,12 @@ class PermintaanController extends Controller
             $request->user(),
             $aksi,
             $request->validated('catatan_verifikasi'),
+            $request->validated('catatan_pengembalian'),
         );
 
-        return back()->with('success', "Status {$updated->kode_permintaan} berhasil diperbarui menjadi '{$updated->status}'.");
+        $statusLabel = str_replace('_', ' ', $updated->status);
+
+        return back()->with('success', "Status {$updated->kode_permintaan} berhasil diperbarui menjadi '{$statusLabel}'.");
     }
 
     public function downloadBerkas(Permintaan $permintaan): StreamedResponse
