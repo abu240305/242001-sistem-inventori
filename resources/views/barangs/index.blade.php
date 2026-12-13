@@ -93,7 +93,20 @@
                                 </td>
                                 <td class="py-3 px-4 font-mono text-xs font-bold">{{ $barang->kode_barang }}</td>
                                 <td class="py-3 px-4 font-bold">
-                                    <a href="{{ route('barangs.show', $barang) }}" class="underline underline-offset-2 hover:text-[#2563EB] dark:hover:text-[#FACC15]">{{ $barang->nama }}</a>
+                                    <button type="button"
+                                            @click="
+                                                detailKode = @js($barang->kode_barang);
+                                                detailNama = @js($barang->nama);
+                                                detailKategori = @js($barang->kategori->nama);
+                                                detailSupplier = @js($barang->supplier->nama);
+                                                detailStok = @js($barang->stok . ' ' . $barang->satuan);
+                                                detailDeskripsi = @js($barang->deskripsi ?? '-');
+                                                detailFotoUrl = @js($barang->foto ? Storage::url($barang->foto) : '');
+                                                $dispatch('open-modal', 'detail-barang');
+                                            "
+                                            class="text-left underline underline-offset-2 hover:text-[#2563EB] dark:hover:text-[#FACC15]">
+                                        {{ $barang->nama }}
+                                    </button>
                                 </td>
                                 <td class="py-3 px-4 text-[#4B4B45] dark:text-[#A3A8B8]">{{ $barang->kategori->nama }}</td>
                                 <td class="py-3 px-4 text-[#4B4B45] dark:text-[#A3A8B8]">{{ $barang->supplier->nama }}</td>

@@ -65,5 +65,7 @@
         </div>
 
         <x-confirm-modal />
+        @include('permintaans._detail-modal')
+        @include('profile._modal')
     </body>
 </html>

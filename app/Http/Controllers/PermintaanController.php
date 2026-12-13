@@ -8,6 +8,7 @@ use App\Models\Barang;
 use App\Models\Permintaan;
 use App\Models\User;
 use App\Services\PermintaanService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -70,16 +71,50 @@ class PermintaanController extends Controller
             $request->file('berkas_pendukung'),
         );
 
-        return redirect()
-            ->route('permintaans.show', $permintaan)
-            ->with('success', "Permintaan {$permintaan->kode_permintaan} berhasil diajukan.");
+        return back()->with('success', "Permintaan {$permintaan->kode_permintaan} berhasil diajukan.");
     }
 
-    public function show(Permintaan $permintaan): View
+    public function show(Request $request, Permintaan $permintaan): View|JsonResponse
     {
         $this->authorize('view', $permintaan);
 
         $permintaan->load(['user', 'barangs.kategori', 'verifier', 'approver']);
+
+        if ($request->wantsJson()) {
+            $user = $request->user();
+
+            return response()->json([
+                'id' => $permintaan->id,
+                'kode_permintaan' => $permintaan->kode_permintaan,
+                'status' => $permintaan->status,
+                'pemohon' => $permintaan->user->name.' ('.$permintaan->user->email.')',
+                'tanggal_permintaan' => $permintaan->tanggal_permintaan->format('d M Y'),
+                'keperluan' => $permintaan->keperluan,
+                'catatan_verifikasi' => $permintaan->catatan_verifikasi,
+                'berkas_url' => $permintaan->berkas_pendukung ? route('permintaans.berkas', $permintaan) : null,
+                'verifier' => $permintaan->verifier
+                    ? $permintaan->verifier->name.' ('.$permintaan->verified_at?->format('d M Y H:i').')'
+                    : null,
+                'approver' => $permintaan->approver
+                    ? $permintaan->approver->name.' ('.$permintaan->approved_at?->format('d M Y H:i').')'
+                    : null,
+                'completed_at' => $permintaan->completed_at?->format('d M Y H:i'),
+                'barangs' => $permintaan->barangs->map(fn ($b) => [
+                    'kode_barang' => $b->kode_barang,
+                    'nama' => $b->nama,
+                    'kategori' => $b->kategori->nama,
+                    'stok' => $b->stok,
+                    'satuan' => $b->satuan,
+                    'jumlah' => $b->pivot->jumlah,
+                ])->values(),
+                'permissions' => [
+                    'verify' => $user->can('verify', $permintaan),
+                    'decide' => $user->can('decide', $permintaan),
+                    'complete' => $user->can('complete', $permintaan),
+                ],
+                'status_url' => route('permintaans.status', $permintaan),
+            ]);
+        }
 
         return view('permintaans.show', compact('permintaan'));
     }
@@ -103,9 +138,7 @@ class PermintaanController extends Controller
             $request->validated('catatan_verifikasi'),
         );
 
-        return redirect()
-            ->route('permintaans.show', $updated)
-            ->with('success', "Status permintaan berhasil diperbarui menjadi '{$updated->status}'.");
+        return back()->with('success', "Status {$updated->kode_permintaan} berhasil diperbarui menjadi '{$updated->status}'.");
     }
 
     public function downloadBerkas(Permintaan $permintaan): StreamedResponse

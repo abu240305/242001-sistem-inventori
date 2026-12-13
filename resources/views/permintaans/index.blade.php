@@ -59,7 +59,11 @@
                                     <x-status-badge :status="$permintaan->status" />
                                 </td>
                                 <td class="py-3 px-4 text-right space-x-3 whitespace-nowrap">
-                                    <a href="{{ route('permintaans.show', $permintaan) }}" class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">Detail</a>
+                                    <button type="button"
+                                            @click="$dispatch('open-permintaan-detail', @js(route('permintaans.show', $permintaan)))"
+                                            class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
+                                        Detail
+                                    </button>
                                     @can('delete', $permintaan)
                                         <button type="button"
                                                 @click="$dispatch('open-confirm', {

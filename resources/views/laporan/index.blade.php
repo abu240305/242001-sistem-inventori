@@ -58,9 +58,12 @@
                         @forelse ($permintaans as $permintaan)
                             <tr class="hover:bg-[#F4F1EA] dark:hover:bg-[#222733]/60">
                                 <td class="py-3 px-4 font-mono text-xs font-bold">
-                                    <a href="{{ route('permintaans.show', $permintaan) }}" class="text-[#2563EB] dark:text-[#FACC15] underline underline-offset-2">
+                                    <button type="button"
+                                            x-data
+                                            @click="$dispatch('open-permintaan-detail', @js(route('permintaans.show', $permintaan)))"
+                                            class="text-[#2563EB] dark:text-[#FACC15] underline underline-offset-2 font-mono font-bold">
                                         {{ $permintaan->kode_permintaan }}
-                                    </a>
+                                    </button>
                                 </td>
                                 <td class="py-3 px-4 font-mono text-xs whitespace-nowrap">{{ $permintaan->tanggal_permintaan->format('d M Y') }}</td>
                                 <td class="py-3 px-4 font-semibold">{{ $permintaan->user->name }}</td>

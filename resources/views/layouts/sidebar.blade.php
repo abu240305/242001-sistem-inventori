@@ -127,10 +127,11 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-            <a href="{{ route('profile.edit') }}"
-               class="text-center px-2 py-1.5 border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#181C24] text-xs font-bold uppercase text-[#111111] dark:text-[#F5F3EC] hover:bg-[#FACC15] hover:text-[#111111] transition-colors">
+            <button type="button"
+                    @click="sidebarOpen = false; $dispatch('open-modal', 'modal-profil')"
+                    class="text-center px-2 py-1.5 border-2 border-[#111111] dark:border-[#E6E2D8] bg-white dark:bg-[#181C24] text-xs font-bold uppercase text-[#111111] dark:text-[#F5F3EC] hover:bg-[#FACC15] hover:text-[#111111] transition-colors">
                 Profil
-            </a>
+            </button>
             <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit"

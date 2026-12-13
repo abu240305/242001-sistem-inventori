@@ -66,7 +66,12 @@ class InventoriWorkflowTest extends TestCase
 
         $permintaan = Permintaan::firstOrFail();
 
+        $this->actingAs($staff1)->getJson(route('permintaans.show', $permintaan))
+            ->assertOk()
+            ->assertJsonPath('kode_permintaan', $permintaan->kode_permintaan);
+
         $this->actingAs($staff2)->get(route('permintaans.show', $permintaan))->assertForbidden();
+        $this->actingAs($staff2)->getJson(route('permintaans.show', $permintaan))->assertForbidden();
         $this->actingAs($staff2)->get(route('permintaans.berkas', $permintaan))->assertForbidden();
         $this->actingAs($staff2)->delete(route('permintaans.destroy', $permintaan))->assertForbidden();
     }

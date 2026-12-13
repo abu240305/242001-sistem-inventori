@@ -31,8 +31,9 @@
 
         <div class="max-h-80 overflow-y-auto divide-y-2 divide-[#111111]/15 dark:divide-[#E6E2D8]/15">
             @forelse ($notifications as $item)
-                <a href="{{ route('permintaans.show', $item) }}"
-                   class="block px-4 py-3 hover:bg-[#F4F1EA] dark:hover:bg-[#222733] transition-colors">
+                <button type="button"
+                        @click="open = false; $dispatch('open-permintaan-detail', @js(route('permintaans.show', $item)))"
+                        class="w-full text-left block px-4 py-3 hover:bg-[#F4F1EA] dark:hover:bg-[#222733] transition-colors">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-mono text-xs font-extrabold text-[#2563EB] dark:text-[#FACC15]">{{ $item->kode_permintaan }}</span>
                         <x-status-badge :status="$item->status" />
@@ -41,7 +42,7 @@
                     <div class="mt-1 text-[11px] font-mono text-[#4B4B45] dark:text-[#A3A8B8]">
                         {{ $item->user->name }} &bull; {{ $item->updated_at->diffForHumans() }}
                     </div>
-                </a>
+                </button>
             @empty
                 <div class="px-4 py-6 text-center text-xs text-[#4B4B45] dark:text-[#A3A8B8]">
                     Tidak ada notifikasi persetujuan baru.
