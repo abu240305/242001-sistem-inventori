@@ -53,7 +53,7 @@
         @endif
     "
     @open-permintaan-detail.window="fetchDetail($event.detail)"
-    @keydown.escape.window="open = false"
+    @keydown.escape.window="if (showPreview) { showPreview = false } else { open = false }"
     x-show="open"
     class="fixed inset-0 z-50 overflow-y-auto px-4 py-6"
     style="display: none;">
@@ -109,9 +109,10 @@
                             <template x-if="data.berkas_url">
                                 <div class="flex flex-wrap items-center gap-3">
                                     <button type="button"
-                                            @click="showPreview = !showPreview"
-                                            class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]"
-                                            x-text="showPreview ? 'Tutup Pratinjau' : 'Pratinjau Berkas'"></button>
+                                            @click="showPreview = true"
+                                            class="text-xs font-extrabold uppercase underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
+                                        Pratinjau Berkas
+                                    </button>
                                     <a :href="data.berkas_url" class="text-xs font-extrabold uppercase underline underline-offset-4">
                                         Unduh
                                     </a>
@@ -163,24 +164,6 @@
                         </div>
                     </template>
                 </dl>
-
-                {{-- Pratinjau Berkas Pendukung Inline --}}
-                <template x-if="showPreview && data.berkas_preview_url">
-                    <div class="border-2 border-[#111111] dark:border-[#E6E2D8] bg-[#EAE5DA] dark:bg-[#222733] p-3 space-y-2">
-                        <div class="flex items-center justify-between text-xs font-extrabold uppercase tracking-wider">
-                            <span>Pratinjau Berkas Pendukung</span>
-                            <a :href="data.berkas_preview_url" target="_blank" class="underline underline-offset-4 text-[#2563EB] dark:text-[#FACC15]">
-                                Buka Tab Baru
-                            </a>
-                        </div>
-                        <template x-if="data.berkas_is_image">
-                            <img :src="data.berkas_preview_url" alt="Pratinjau berkas pendukung" class="max-h-96 mx-auto object-contain border-2 border-[#111111] dark:border-[#E6E2D8] bg-white">
-                        </template>
-                        <template x-if="!data.berkas_is_image">
-                            <iframe :src="data.berkas_preview_url" title="Pratinjau PDF" class="w-full h-96 border-2 border-[#111111] dark:border-[#E6E2D8] bg-white"></iframe>
-                        </template>
-                    </div>
-                </template>
 
                 {{-- Tabel Barang Diminta --}}
                 <div class="border-2 border-[#111111] dark:border-[#E6E2D8] overflow-hidden">
@@ -314,4 +297,41 @@
             </div>
         </template>
     </div>
+
+    {{-- Modal Pratinjau Berkas Besar (Full Width & Tinggi 78vh) --}}
+    <template x-if="showPreview && data && data.berkas_preview_url">
+        <div class="fixed inset-0 z-[60] flex items-center justify-center p-4 sm:p-6">
+            <div class="fixed inset-0 bg-[#111111]/85" @click="showPreview = false"></div>
+
+            <div class="relative z-10 w-full max-w-6xl nb-card p-4 sm:p-5 flex flex-col gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#111111] dark:border-[#E6E2D8] pb-3">
+                    <div>
+                        <div class="text-[11px] font-mono font-bold uppercase text-[#4B4B45] dark:text-[#A3A8B8]">Pratinjau Berkas Pendukung</div>
+                        <div class="text-sm font-mono font-extrabold" x-text="data.kode_permintaan"></div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <a :href="data.berkas_preview_url" target="_blank" class="nb-btn bg-white dark:bg-[#222733] text-[#111111] dark:text-[#F5F3EC]">
+                            Buka Tab Baru
+                        </a>
+                        <a :href="data.berkas_url" class="nb-btn bg-[#FACC15] text-[#111111]">
+                            Unduh
+                        </a>
+                        <button type="button" @click="showPreview = false" class="nb-btn bg-[#DC2626] text-white hover:bg-[#EF4444]">
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+
+                <div class="w-full bg-[#EAE5DA] dark:bg-[#11141B] border-2 border-[#111111] dark:border-[#E6E2D8] flex items-center justify-center overflow-hidden" style="height: 78vh;">
+                    <template x-if="data.berkas_is_image">
+                        <img :src="data.berkas_preview_url" alt="Pratinjau berkas pendukung" class="max-h-full max-w-full object-contain">
+                    </template>
+                    <template x-if="!data.berkas_is_image">
+                        <iframe :src="data.berkas_preview_url + '#view=FitH'" title="Pratinjau PDF" class="w-full h-full bg-white"></iframe>
+                    </template>
+                </div>
+            </div>
+        </div>
+    </template>
 </div>
